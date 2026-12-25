@@ -15,6 +15,7 @@ const GUEST = { email: "demo.guest@payperhour.test", password: "Guest@12345" };
 
 // A browser far from India: times must still be the hotel's IST times.
 test.use({ timezoneId: "America/New_York" });
+test.setTimeout(90_000);
 test.skip(!STATE_FILE, "LIVE_STATE_FILE is not set: run with the live server");
 
 function tomorrowIst(): string {
@@ -29,7 +30,10 @@ test("guest picks a half-hour check-in, pays the server price and gets a desk QR
   await page.getByPlaceholder("Email address").fill(GUEST.email);
   await page.getByPlaceholder("Password").fill(GUEST.password);
   await page.getByRole("button", { name: "Sign In" }).click();
-  await page.waitForURL(`**/hotels/${propertyId}`);
+  await page.waitForURL(`**/hotels/${propertyId}`, { timeout: 20_000 }).catch(async (error) => {
+    console.log("Still on", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 1500));
+    throw error;
+  });
 
   await page.locator('input[type="date"]').first().fill(date);
   const roomTypeId = await page.locator("select").first().inputValue();

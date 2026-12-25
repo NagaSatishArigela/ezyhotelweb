@@ -1,5 +1,12 @@
 import type { NextConfig } from "next";
 
+// The API the browser calls. Production uses https (already allowed by
+// "https:"); naming the origin also lets a local or CI server on http work.
+const API_ORIGIN = (() => {
+  try { return new URL(process.env.NEXT_PUBLIC_API_URL ?? "https://ezyhotelserver-production.up.railway.app").origin; }
+  catch { return ""; }
+})();
+
 const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -17,7 +24,7 @@ const SECURITY_HEADERS = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' https://fonts.gstatic.com",
-      "connect-src 'self' https:",
+      `connect-src 'self' https: ${API_ORIGIN}`.trim(),
       "frame-ancestors 'none'",
     ].join("; "),
   },
