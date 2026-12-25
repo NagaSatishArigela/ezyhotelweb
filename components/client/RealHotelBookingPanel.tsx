@@ -6,7 +6,7 @@ import { ChevronUp, Clock, Users, BedDouble, ChevronDown } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import type { PublicBookingPolicy, PublicRoomType } from "@/lib/api";
 import { istCheckInDate, keepOrFirst, todayIst } from "@/lib/checkin";
-import { rupees } from "@/lib/stay-price";
+import { rupees, festivalLine } from "@/lib/stay-price";
 import { useStayOptions } from "./useStayOptions";
 
 interface RealHotelBookingPanelProps {
@@ -231,9 +231,12 @@ export default function RealHotelBookingPanel({
                     </p>
                     <div className="bg-white border border-gray-100 rounded-2xl p-3 space-y-2">
                       <div className="flex justify-between text-[10px] font-bold text-gray-500">
-                        <span>{bookingType === "hourly" ? `₹${hourlyRupees} × ${selectedHours}h` : "Full day rate"}</span>
+                        <span>{quote?.festival ? `${quote.festival.name} price · ${bookingType === "hourly" ? `${selectedHours}h` : "full day"}` : bookingType === "hourly" ? `₹${hourlyRupees} × ${selectedHours}h` : "Full day rate"}</span>
                         <span className="text-gray-900">{quote ? rupees(quote.basePaise) : "—"}</span>
                       </div>
+                      {festivalLine(quote) && (
+                        <p className="text-[10px] font-bold text-orange-700" data-testid="festival-price">{festivalLine(quote)}</p>
+                      )}
                       {quote?.capApplied && (
                         <p className="text-[10px] font-bold text-green-700">Capped at the full-day price{fulldayRupees != null ? ` of ₹${fulldayRupees}` : ""}</p>
                       )}

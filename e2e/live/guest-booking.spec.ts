@@ -82,3 +82,38 @@ test("guest picks a half-hour check-in, pays the server price and gets a desk QR
   expect(booking.checkInAt).toBe(new Date(`${date}T14:00:00.000Z`).toISOString());
   expect(booking.totalAmountPaise).toBe(quote.totalPaise);
 });
+
+test("guest sees the hotel's festival price for the chosen date", async ({ page, request }) => {
+  const { mainPropertyId: propertyId } = JSON.parse(readFileSync(STATE_FILE, "utf8")) as { mainPropertyId: string };
+  const ownerPassword = process.env.SEED_OWNER_PASSWORD ?? "";
+  test.skip(!ownerPassword, "SEED_OWNER_PASSWORD is not set");
+  const date = todayIst(new Date(Date.now() + 12 * 24 * 3600_000));
+
+  const ownerLogin = await (await request.post(`${API}/auth/login`, { data: { email: "owner@ezyhotels.com", password: ownerPassword } })).json();
+  const owner = { Authorization: `Bearer ${ownerLogin.tokens?.accessToken ?? ownerLogin.accessToken}` };
+  const rulesUrl = `${API}/owner/properties/${propertyId}/price-rules`;
+  const created = await request.post(rulesUrl, { headers: owner, data: { name: "QA festival", startsOn: date, endsOn: date, mode: "percent", percent: 20 } });
+  expect(created.status()).toBe(201);
+  const ruleId = (await created.json()).id as string;
+
+  try {
+    await page.goto(`/login?redirect=${encodeURIComponent(`/hotels/${propertyId}`)}`);
+    await page.getByPlaceholder("Email address").fill(GUEST.email);
+    await page.getByPlaceholder("Password").fill(GUEST.password);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.waitForURL(`**/hotels/${propertyId}`, { timeout: 20_000 });
+
+    await page.locator('input[type="date"]').first().fill(date);
+    const roomTypeId = await page.locator("select").first().inputValue();
+    const hours = Number(await page.getByTestId("stay-hours").textContent());
+    const checkInAt = new Date(`${date}T12:00:00+05:30`).toISOString();
+    const quote = await (await request.post(`${API}/public/properties/${propertyId}/quote`, { data: { roomTypeId, hours, checkInAt } })).json();
+    expect(quote.festival).toEqual({ name: "QA festival" });
+    expect(quote.totalPaise).toBeGreaterThan(quote.normalTotalPaise);
+
+    await expect(page.getByTestId("festival-price").first()).toHaveText(`QA festival price. Usually ${rupees(quote.normalTotalPaise)}.`);
+    await expect(page.getByText(rupees(quote.totalPaise)).first()).toBeVisible();
+  } finally {
+    await request.delete(`${rulesUrl}/${ruleId}`, { headers: owner });
+  }
+});

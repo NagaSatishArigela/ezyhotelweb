@@ -13,7 +13,7 @@ import {
   publicPropertiesApi,
 } from "@/lib/api";
 import { hasStarted, isOnHalfHour, istCheckInDate, todayIst } from "@/lib/checkin";
-import { rupees } from "@/lib/stay-price";
+import { rupees, festivalLine } from "@/lib/stay-price";
 import { useStayOptions } from "@/components/client/useStayOptions";
 import { useAppSelector } from "@/store/hooks";
 import { selectAccessToken, selectIsAuthenticated } from "@/store/selectors/authSelectors";
@@ -221,9 +221,10 @@ export default function RealBookingView({ propertyId }: { propertyId: string }) 
               <div className="p-5 space-y-4">
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between text-gray-600">
-                    <span>{bookingType === "hourly" ? `Room rate (${hours}h)` : "Room rate (full day)"}</span>
+                    <span>{quote?.festival ? `${quote.festival.name} rate (${bookingType === "hourly" ? `${hours}h` : "full day"})` : bookingType === "hourly" ? `Room rate (${hours}h)` : "Room rate (full day)"}</span>
                     <span className="font-bold text-gray-900">{quote ? rupees(quote.basePaise) : "—"}</span>
                   </div>
+                  {festivalLine(quote) && <p className="text-xs font-semibold text-orange-700" data-testid="festival-price">{festivalLine(quote)}</p>}
                   {quote?.capApplied && <p className="text-xs font-semibold text-green-700">Capped at the full-day price</p>}
                   <div className="flex justify-between text-gray-600">
                     <span>GST{quote ? ` (${quote.gstRatePct}%)` : ""}</span>

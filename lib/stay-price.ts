@@ -46,3 +46,18 @@ export function estimateQuote(hourlyRatePaise: number | null, fulldayRatePaise: 
 export function rupees(paise: number): string {
   return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 }
+
+/**
+ * The festival line under a price: "Diwali price. Usually ₹1,050." Only from
+ * the server's quote (the local estimate never knows festival dates).
+ */
+export function festivalLine(quote: Pick<StayQuote, "festival" | "normalTotalPaise" | "totalPaise"> | null | undefined): string | null {
+  if (!quote?.festival?.name) return null;
+  const usual = quote.normalTotalPaise != null && quote.normalTotalPaise !== quote.totalPaise ? ` Usually ${rupees(quote.normalTotalPaise)}.` : "";
+  return `${quote.festival.name} price.${usual}`;
+}
+
+/** Noon IST on a date: any time that day prices the same, so the quote can follow the date. */
+export function quoteTimeForDate(date: string): string | undefined {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00+05:30`).toISOString() : undefined;
+}

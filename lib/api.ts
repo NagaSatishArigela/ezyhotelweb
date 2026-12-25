@@ -444,6 +444,10 @@ export interface StayQuote {
   capFromHours: number | null;
   minHours?: number;
   maxHours?: number;
+  /** Festival price set by the hotel for the check-in date, if any. */
+  festival?: { name: string } | null;
+  /** The same stay at the normal price, when a festival price applies. */
+  normalTotalPaise?: number | null;
 }
 
 /** GET /public/properties/:propertyId/availability: 30-minute IST start times. */
@@ -452,12 +456,15 @@ export interface StartTimesResult {
   roomTypeId: string;
   minHours: number;
   maxHours: number;
+  festival?: { name: string } | null;
   slots: { startAt: string; label: string; maxHours: number; fromPricePaise: number }[];
 }
 
 export const stayApi = {
-  quote(propertyId: string, roomTypeId: string, hours: number, signal?: AbortSignal): Promise<StayQuote> {
-    return request(`/public/properties/${propertyId}/quote`, { method: "POST", body: JSON.stringify({ roomTypeId, hours }), signal });
+  /** Festival prices go by the check-in date, so pass it when known. */
+  quote(propertyId: string, roomTypeId: string, hours: number, signal?: AbortSignal, checkInAt?: string): Promise<StayQuote> {
+    const body = checkInAt ? { roomTypeId, hours, checkInAt } : { roomTypeId, hours };
+    return request(`/public/properties/${propertyId}/quote`, { method: "POST", body: JSON.stringify(body), signal });
   },
 
   startTimes(propertyId: string, roomTypeId: string, date: string, signal?: AbortSignal): Promise<StartTimesResult> {
