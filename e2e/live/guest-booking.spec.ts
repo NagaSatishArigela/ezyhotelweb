@@ -36,17 +36,14 @@ test("guest picks a half-hour check-in, pays the server price and gets a desk QR
   const hours = Number(await page.getByTestId("stay-hours").textContent());
   expect(hours).toBeGreaterThanOrEqual(1);
 
-  // The time list is the server's: on the hour or half hour, inside 6 AM to 10 PM.
+  // The time list is the server's (the seeded hotel has a night desk, so any
+  // hour): every time on the hour or half hour.
   const timeSelect = page.getByLabel("Check-in time");
   const server = await (await request.get(`${API}/public/properties/${propertyId}/availability?roomTypeId=${roomTypeId}&date=${date}`)).json();
   const expected = slotsFromServer(server.slots, hours);
   await expect.poll(async () => timeSelect.locator("option").allTextContents()).toEqual(expected);
-  for (const label of expected) {
-    const minutes = labelMinutes(label)!;
-    expect(minutes % 30).toBe(0);
-    expect(minutes).toBeGreaterThanOrEqual(6 * 60);
-    expect(minutes).toBeLessThanOrEqual(22 * 60);
-  }
+  expect(expected.length).toBeGreaterThan(0);
+  for (const label of expected) expect(labelMinutes(label)! % 30).toBe(0);
   expect(expected).toContain("07:30 PM");
   await timeSelect.selectOption("07:30 PM");
 
