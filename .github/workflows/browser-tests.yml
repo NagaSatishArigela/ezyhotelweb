@@ -5,8 +5,7 @@
 # that server and runs e2e/live/ as a guest: half-hour check-in times, the
 # server's price with GST, booking, sandbox payment and the desk QR.
 #
-# The portal seed comes from master. Festival prices need the server's
-# feat/festival-pricing branch; switch SERVER_REF to master once it merges. Every secret and seed password is
+# Both refs are master, where the server and portal PRs are merged. Every secret and seed password is
 # generated per run. Nothing is deployed and no real payment is made.
 name: Browser tests
 
@@ -22,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SERVER_REF: feat/festival-pricing
+  SERVER_REF: master
   PORTAL_REF: master
 
 jobs:
