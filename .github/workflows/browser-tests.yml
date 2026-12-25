@@ -1,0 +1,208 @@
+# Live guest browser test (Playwright) against a real ezyhotelserver.
+#
+# Starts Postgres, Redis and the server (SERVER_REF), seeds an approved hotel
+# with the partner portal's live seed (PORTAL_REF), builds this site against
+# that server and runs e2e/live/ as a guest: half-hour check-in times, the
+# server's price with GST, booking, sandbox payment and the desk QR.
+#
+# Both refs are master, where the server and portal PRs are merged. Every secret and seed password is
+# generated per run. Nothing is deployed and no real payment is made.
+name: Browser tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SERVER_REF: master
+  PORTAL_REF: master
+
+jobs:
+  guest-live:
+    # Playwright 1.60 supports Ubuntu up to 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: ezyhotels_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ezyhotels_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+
+    steps:
+      - name: Check out this site
+        uses: actions/checkout@v4
+        with:
+          path: web
+
+      - name: Check out the server
+        uses: actions/checkout@v4
+        with:
+          repository: NagaSatishArigela/ezyhotelserver
+          ref: ${{ env.SERVER_REF }}
+          path: server
+
+      - name: Check out the portal (for its live seed only)
+        uses: actions/checkout@v4
+        with:
+          repository: NagaSatishArigela/ezyhotelportal
+          ref: ${{ env.PORTAL_REF }}
+          path: portal
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # S3-compatible stand-in for the hotel documents bucket (moto's S3
+      # server): presigned uploads and the server's document checks run as
+      # they do against real object storage. Nothing leaves the runner.
+      - name: Start object storage for uploads
+        run: |
+          python3 -m venv "$RUNNER_TEMP/s3env"
+          "$RUNNER_TEMP/s3env/bin/pip" install --quiet "moto[server]"
+          nohup "$RUNNER_TEMP/s3env/bin/moto_server" -H 127.0.0.1 -p 9000 > "$RUNNER_TEMP/s3.log" 2>&1 &
+          for i in $(seq 1 120); do
+            curl -s -o /dev/null http://127.0.0.1:9000/ && break
+            [ "$i" = 120 ] && { echo "S3 stand-in did not start"; cat "$RUNNER_TEMP/s3.log"; exit 1; }
+            sleep 1
+          done
+          AWS_ACCESS_KEY_ID=ezyhotels-ci AWS_SECRET_ACCESS_KEY=ezyhotels-ci-secret AWS_DEFAULT_REGION=us-east-1 \
+            aws --endpoint-url http://127.0.0.1:9000 s3 mb s3://ezyhotels-e2e
+
+      - name: Generate per-run secrets and seed passwords
+        run: |
+          gen() { openssl rand -hex "$1"; }
+          for name in SEED_ADMIN_PASSWORD SEED_OWNER_PASSWORD SEED_SUPPORT_PASSWORD; do
+            value="Qa$(gen 8)1"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+          echo "SEED_GUEST_PASSWORD=Guest@12345" >> "$GITHUB_ENV"
+          web_secret=$(gen 32); echo "::add-mask::$web_secret"; echo "WEB_JWT_SECRET=$web_secret" >> "$GITHUB_ENV"
+          cat > server/.env <<ENV
+          NODE_ENV=test
+          PORT=4000
+          DATABASE_URL=postgresql://postgres:password@localhost:5432/ezyhotels_e2e
+          REDIS_URL=redis://localhost:6379
+          PAYMENT_PROVIDER=sandbox
+          SANDBOX_PAYMENT_SECRET=$(gen 32)
+          ALLOWED_ORIGINS=http://localhost:3001
+          JWT_ACCESS_SECRET=$(gen 48)
+          JWT_REFRESH_SECRET=$(gen 48)
+          OTP_PEPPER=$(gen 32)
+          VERIFICATION_TOKEN_PEPPER=$(gen 32)
+          ENCRYPTION_KEY=$(gen 32)
+          HMAC_LOOKUP_PEPPER=$(gen 32)
+          S3_ENDPOINT=http://127.0.0.1:9000
+          S3_BUCKET=ezyhotels-e2e
+          S3_REGION=us-east-1
+          S3_ACCESS_KEY_ID=ezyhotels-ci
+          S3_SECRET_ACCESS_KEY=ezyhotels-ci-secret
+          S3_PUBLIC_BASE_URL=
+          S3_PRIVATE_BUCKET=
+          API_PUBLIC_URL=http://localhost:4000
+          SMS_GATEWAY_URL=
+          SMS_GATEWAY_API_KEY=
+          EMAIL_GATEWAY_URL=
+          EMAIL_GATEWAY_API_KEY=
+          FIREBASE_PROJECT_ID=
+          FIREBASE_CLIENT_EMAIL=
+          FIREBASE_PRIVATE_KEY=
+          FIREBASE_DATABASE_URL=
+          ENV
+          sed -i 's/^ *//' server/.env
+
+      - name: Install, migrate, seed and build the server
+        working-directory: server
+        run: |
+          set -a; . ./.env; set +a
+          npm ci --no-audit --no-fund
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run prisma:seed
+          npx ts-node -T prisma/seed-demo-guest.ts
+          npm run build
+
+      - name: Start the server
+        working-directory: server
+        run: |
+          set -a; . ./.env; set +a
+          nohup node dist/main > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/auth/me || true)
+            [ "$code" = "401" ] && echo "server is up" && exit 0
+            sleep 2
+          done
+          echo "server did not start"; tail -100 "$RUNNER_TEMP/server.log"; exit 1
+
+      - name: Seed an approved hotel through the API
+        working-directory: portal
+        env:
+          LIVE_API_URL: http://localhost:4000
+          LIVE_SERVER_LOG: ${{ runner.temp }}/server.log
+        run: |
+          node --experimental-strip-types e2e/live/seed.ts
+          cp e2e/live/.state.json "$RUNNER_TEMP/live-state.json"
+
+      - name: Build and start this site against the server
+        working-directory: web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+          JWT_SECRET: ${{ env.WEB_JWT_SECRET }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          # output: "standalone" (next.config.ts): run the standalone server,
+          # with the static files it serves copied next to it.
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+          NODE_ENV=production PORT=3001 HOSTNAME=localhost nohup node .next/standalone/server.js > "$RUNNER_TEMP/web.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3001/ && echo "site is up" && exit 0
+            sleep 2
+          done
+          echo "site did not start"; tail -100 "$RUNNER_TEMP/web.log"; exit 1
+
+      - name: Install Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the live guest test
+        working-directory: web
+        env:
+          CI: 'true'
+          E2E_BASE_URL: http://localhost:3001
+          LIVE_API_URL: http://localhost:4000
+          LIVE_STATE_FILE: ${{ runner.temp }}/live-state.json
+        run: npx playwright test e2e/live --retries=1 --reporter=line
+
+      - name: Server and site logs
+        if: failure()
+        run: |
+          tail -150 "$RUNNER_TEMP/server.log" || true
+          tail -80 "$RUNNER_TEMP/web.log" || true
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guest-browser-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7

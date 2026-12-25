@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronUp, Check, ArrowRight, Phone, Clock, Users, BedDouble, ChevronDown } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
+import { checkinSlots } from "@/lib/checkin";
 
 interface Plan { hours: number; price: number; }
 
@@ -12,11 +13,8 @@ interface HotelBookingPanelProps {
   plans: Plan[];
 }
 
-const TIME_SLOTS = [
-  "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM", "11:00 AM",
-  "12:00 PM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM", "05:00 PM",
-  "06:00 PM", "07:00 PM", "08:00 PM", "09:00 PM", "10:00 PM", "11:00 PM",
-];
+// Sample hotels use the same half-hour check-in times as real ones (6 AM to 10 PM).
+const TIME_SLOTS = checkinSlots("2000-01-01", new Date(0));
 
 function todayStr() {
   return new Date().toISOString().split("T")[0];
@@ -163,8 +161,8 @@ export default function HotelBookingPanel({ basePrice, hotelId, plans }: HotelBo
                     <span className="text-xs font-black text-gray-400 uppercase ml-1">Hrs</span>
                   </div>
                 </div>
-                <Slider value={[selectedHours]} onValueChange={(v) => setSelectedHours(v[0])} min={1} max={24} step={1} className="cursor-pointer py-3" />
-                <div className="flex justify-between text-[9px] font-black text-gray-300 uppercase tracking-widest">
+                <Slider aria-label="Stay duration in hours" value={[selectedHours]} onValueChange={(v) => setSelectedHours(v[0])} min={1} max={24} step={1} className="cursor-pointer py-3" />
+                <div className="flex justify-between text-[9px] font-black text-gray-600 uppercase tracking-widest">
                   <span>Min 1h</span><span>Max 24h</span>
                 </div>
               </div>

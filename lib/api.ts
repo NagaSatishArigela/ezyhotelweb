@@ -1,3 +1,5 @@
+import type { PublicPropertyType, OtherAccommodation, DormitoryDetails } from "./accommodation";
+export type { PublicPropertyType } from "./accommodation";
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "https://ezyhotelserver-production.up.railway.app";
 
@@ -25,8 +27,10 @@ async function request<T>(
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     // NestJS can return message as a string or string[] (validation errors)
-    const raw = body?.message ?? body?.error ?? `Request failed: ${res.status}`;
-    const message: string = Array.isArray(raw) ? raw[0] : String(raw);
+    const raw = body?.error?.message ?? body?.message ?? body?.error;
+    const message = typeof raw === 'string' ? raw : Array.isArray(raw)
+      ? raw.filter((item: unknown) => typeof item === 'string').join(', ')
+      : `Request failed: ${res.status}`;
     throw new ApiError(res.status, message);
   }
 
@@ -53,11 +57,13 @@ export interface AuthTokens {
   expiresIn: number; // seconds — 900 for access token
 }
 
+export type GlobalRole = "USER" | "ADMIN" | "SUPER_ADMIN" | "SUPPORT";
+
 export interface ServerUser {
   id: string;
   phone: string;
   email: string;
-  globalRole: "USER" | "ADMIN" | "SUPER_ADMIN";
+  globalRole: GlobalRole;
   isPhoneVerified: boolean;
   isEmailVerified: boolean;
   status: "active" | "suspended" | "deleted";
@@ -105,7 +111,7 @@ export interface MeResponse {
   id: string;
   phone: string;
   email: string;
-  globalRole: "USER" | "ADMIN" | "SUPER_ADMIN";
+  globalRole: GlobalRole;
 }
 
 // ── Auth API ───────────────────────────────────────────────────────────────
@@ -166,14 +172,6 @@ export const authApi = {
 
 // ── Public Properties (guest discovery) API ────────────────────────────────
 
-export type PublicPropertyType =
-  | "hotel"
-  | "resort"
-  | "homestay"
-  | "villa"
-  | "pg"
-  | "farm";
-
 export type PublicPropertyCategory = "budget" | "mid" | "premium";
 
 export type PublicBookingPolicy = "hourly" | "fullday" | "both";
@@ -197,6 +195,7 @@ export interface PublicPropertySummary {
 }
 
 export interface PublicRoomType {
+  dormitory?: DormitoryDetails | null;
   id: string;
   type: RoomTypeCategory;
   count: number;
@@ -212,6 +211,8 @@ export interface PublicPhoto {
 }
 
 export interface PublicPropertyDetail extends PublicPropertySummary {
+  otherAccommodation?: OtherAccommodation | null;
+  propertyDetails?: Record<string, unknown> | null;
   addressLine1: string | null;
   addressLine2: string | null;
   state: string | null;
@@ -236,6 +237,7 @@ export interface PublicPropertyListResult {
 export type PublicPropertySort = "relevance" | "price_asc" | "price_desc" | "newest";
 
 export interface PublicPropertyListParams {
+  propertyType?: PublicPropertyType;
   page?: number;
   limit?: number;
   q?: string;
@@ -255,6 +257,7 @@ export const publicPropertiesApi = {
     if (params.city) query.set("city", params.city);
     if (params.minPrice != null) query.set("minPrice", String(params.minPrice));
     if (params.maxPrice != null) query.set("maxPrice", String(params.maxPrice));
+    if (params.propertyType) query.set("propertyType", params.propertyType);
     if (params.amenities) query.set("amenities", params.amenities);
     if (params.sort) query.set("sort", params.sort);
     const qs = query.toString();
@@ -405,13 +408,8 @@ export const bookingsApi = {
     );
   },
 
-  checkIn(accessToken: string, bookingId: string, qrCode: string): Promise<Booking> {
-    return request(`/bookings/${bookingId}/check-in`, { method: "POST", body: JSON.stringify({ qrCode }) }, accessToken);
-  },
-
-  checkOut(accessToken: string, bookingId: string): Promise<Booking> {
-    return request(`/bookings/${bookingId}/check-out`, { method: "POST", body: JSON.stringify({}) }, accessToken);
-  },
+  // No checkIn / checkOut here: guests never check themselves in or out.
+  // The hotel desk scans the booking QR (see lib/checkin.ts deskPass).
 
   cancel(accessToken: string, bookingId: string, dto: CancelBookingDto = {}): Promise<Booking> {
     return request(`/bookings/${bookingId}/cancel`, { method: "POST", body: JSON.stringify(dto) }, accessToken);
@@ -427,6 +425,44 @@ export const bookingsApi = {
     if (params.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
     return request(`/me/bookings${qs ? `?${qs}` : ""}`, { method: "GET" }, accessToken);
+  },
+};
+
+// ── Public stay quote and start times (server M11) ─────────────────────────
+
+/** POST /public/properties/:propertyId/quote: price for N hours, capped at the day price, with GST. */
+export interface StayQuote {
+  hours: number;
+  fullDays: number;
+  extraHours: number;
+  basePaise: number;
+  capApplied: boolean;
+  label: "hourly" | "fullday";
+  gstRatePct: number;
+  gstPaise: number;
+  totalPaise: number;
+  capFromHours: number | null;
+  minHours?: number;
+  maxHours?: number;
+}
+
+/** GET /public/properties/:propertyId/availability: 30-minute IST start times. */
+export interface StartTimesResult {
+  date: string;
+  roomTypeId: string;
+  minHours: number;
+  maxHours: number;
+  slots: { startAt: string; label: string; maxHours: number; fromPricePaise: number }[];
+}
+
+export const stayApi = {
+  quote(propertyId: string, roomTypeId: string, hours: number, signal?: AbortSignal): Promise<StayQuote> {
+    return request(`/public/properties/${propertyId}/quote`, { method: "POST", body: JSON.stringify({ roomTypeId, hours }), signal });
+  },
+
+  startTimes(propertyId: string, roomTypeId: string, date: string, signal?: AbortSignal): Promise<StartTimesResult> {
+    const query = new URLSearchParams({ roomTypeId, date });
+    return request(`/public/properties/${propertyId}/availability?${query.toString()}`, { method: "GET", signal });
   },
 };
 
