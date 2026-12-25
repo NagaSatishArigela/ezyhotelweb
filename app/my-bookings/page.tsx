@@ -127,7 +127,7 @@ export default function MyBookingsPage() {
   ];
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "2-digit", hour: "numeric", minute: "2-digit", hour12: true });
+    new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "2-digit", hour: "numeric", minute: "2-digit", hour12: true });
 
   const displayTabs = tabs;
   const totalCount = displayBookings.length;
@@ -228,11 +228,12 @@ export default function MyBookingsPage() {
             )}
             {canCancel && (
               <>
+                {/* Check-in happens at the hotel desk, which scans this QR. */}
                 <Link
                   href={`/booking-confirm/${booking.id}`}
-                  className="flex-1 py-2.5 text-center text-xs font-bold text-orange-600 border border-orange-200 rounded-xl hover:bg-orange-50 transition-colors"
+                  className="flex-1 py-2.5 text-center text-xs font-bold text-white bg-orange-500 rounded-xl hover:bg-orange-600 transition-colors"
                 >
-                  View Details
+                  Show check-in QR
                 </Link>
                 <button
                   onClick={() => setCancelTarget(booking)}

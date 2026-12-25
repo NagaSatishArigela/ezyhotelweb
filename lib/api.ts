@@ -408,13 +408,8 @@ export const bookingsApi = {
     );
   },
 
-  checkIn(accessToken: string, bookingId: string, qrCode: string): Promise<Booking> {
-    return request(`/bookings/${bookingId}/check-in`, { method: "POST", body: JSON.stringify({ qrCode }) }, accessToken);
-  },
-
-  checkOut(accessToken: string, bookingId: string): Promise<Booking> {
-    return request(`/bookings/${bookingId}/check-out`, { method: "POST", body: JSON.stringify({}) }, accessToken);
-  },
+  // No checkIn / checkOut here: guests never check themselves in or out.
+  // The hotel desk scans the booking QR (see lib/checkin.ts deskPass).
 
   cancel(accessToken: string, bookingId: string, dto: CancelBookingDto = {}): Promise<Booking> {
     return request(`/bookings/${bookingId}/cancel`, { method: "POST", body: JSON.stringify(dto) }, accessToken);
@@ -430,6 +425,44 @@ export const bookingsApi = {
     if (params.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
     return request(`/me/bookings${qs ? `?${qs}` : ""}`, { method: "GET" }, accessToken);
+  },
+};
+
+// ── Public stay quote and start times (server M11) ─────────────────────────
+
+/** POST /public/properties/:propertyId/quote: price for N hours, capped at the day price, with GST. */
+export interface StayQuote {
+  hours: number;
+  fullDays: number;
+  extraHours: number;
+  basePaise: number;
+  capApplied: boolean;
+  label: "hourly" | "fullday";
+  gstRatePct: number;
+  gstPaise: number;
+  totalPaise: number;
+  capFromHours: number | null;
+  minHours?: number;
+  maxHours?: number;
+}
+
+/** GET /public/properties/:propertyId/availability: 30-minute IST start times. */
+export interface StartTimesResult {
+  date: string;
+  roomTypeId: string;
+  minHours: number;
+  maxHours: number;
+  slots: { startAt: string; label: string; maxHours: number; fromPricePaise: number }[];
+}
+
+export const stayApi = {
+  quote(propertyId: string, roomTypeId: string, hours: number, signal?: AbortSignal): Promise<StayQuote> {
+    return request(`/public/properties/${propertyId}/quote`, { method: "POST", body: JSON.stringify({ roomTypeId, hours }), signal });
+  },
+
+  startTimes(propertyId: string, roomTypeId: string, date: string, signal?: AbortSignal): Promise<StartTimesResult> {
+    const query = new URLSearchParams({ roomTypeId, date });
+    return request(`/public/properties/${propertyId}/availability?${query.toString()}`, { method: "GET", signal });
   },
 };
 

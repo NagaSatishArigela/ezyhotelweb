@@ -12,7 +12,9 @@ import {
   bookingsApi,
   publicPropertiesApi,
 } from "@/lib/api";
-import { to24Hour } from "@/lib/time";
+import { hasStarted, isOnHalfHour, istCheckInDate, todayIst } from "@/lib/checkin";
+import { rupees } from "@/lib/stay-price";
+import { useStayOptions } from "@/components/client/useStayOptions";
 import { useAppSelector } from "@/store/hooks";
 import { selectAccessToken, selectIsAuthenticated } from "@/store/selectors/authSelectors";
 
@@ -42,10 +44,17 @@ export default function RealBookingView({ propertyId }: { propertyId: string }) 
 
   const roomTypeId = sp.get("roomTypeId") ?? "";
   const bookingType = (sp.get("bookingType") as BookingType) || "hourly";
-  const date = sp.get("date") ?? new Date().toISOString().split("T")[0];
+  const date = sp.get("date") ?? todayIst();
   const time = sp.get("time") ?? "12:00 PM";
   const hours = Number(sp.get("hours") ?? 3);
   const guests = Number(sp.get("guests") ?? 2);
+  const stayHours = bookingType === "hourly" ? hours : 24;
+  const { quote, quoteIsEstimate } = useStayOptions(
+    propertyId,
+    property?.roomTypes.find((r) => r.id === roomTypeId),
+    date,
+    stayHours,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -88,32 +97,26 @@ export default function RealBookingView({ propertyId }: { propertyId: string }) 
   }
 
   const ratePaise = bookingType === "fullday" ? roomType.fulldayRatePaise : roomType.hourlyRatePaise;
-  const baseTotal = bookingType === "hourly"
-    ? Math.round(((ratePaise ?? 0) / 100) * hours)
-    : Math.round((ratePaise ?? 0) / 100);
-  const taxAmount = Math.round(baseTotal * 0.18);
-  const finalTotal = baseTotal + taxAmount;
-
-  const time24 = to24Hour(time);
-  // Parse WITHOUT a trailing "Z" so the selected wall-clock time is interpreted
-  // in the guest's local timezone; toISOString() then serialises the correct
-  // UTC instant for the backend. Stamping it as UTC (…Z) shifted every booking
-  // by the local offset (e.g. −5:30 in IST).
-  const checkIn = new Date(`${date}T${time24}:00`);
-  const durationHours = bookingType === "hourly" ? hours : 24;
+  // The hotel's clock is IST, so the picked time is an IST wall-clock time
+  // whatever the guest's own device time zone is.
+  const checkIn = istCheckInDate(date, time) ?? new Date(NaN);
+  const durationHours = stayHours;
   const checkOut = new Date(checkIn.getTime() + durationHours * 3600000);
-  const fmt = (d: Date) => d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "2-digit", hour: "numeric", minute: "2-digit", hour12: true });
+  const fmt = (d: Date) => Number.isFinite(d.getTime())
+    ? d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "2-digit", hour: "numeric", minute: "2-digit", hour12: true })
+    : "—";
 
   const validSelection = ["hourly", "fullday"].includes(bookingType)
     && (property.bookingPolicy === "both" || property.bookingPolicy === bookingType)
     && ratePaise != null && ratePaise > 0
     && Number.isInteger(guests) && guests >= 1 && guests <= (roomType.maxOccupancy ?? 10)
     && Number.isInteger(hours) && hours >= (property.minBookingHours ?? 1) && hours <= 24
-    && Number.isFinite(checkIn.getTime());
+    && Number.isFinite(checkIn.getTime())
+    && isOnHalfHour(time);
 
   const handleProceed = async () => {
-    if (!validSelection) {
-      setSubmitError("Choose an available room, valid guest count, and future check-in time.");
+    if (!validSelection || hasStarted(checkIn)) {
+      setSubmitError("Choose an available room, a valid guest count, and a future check-in time on the hour or half hour.");
       return;
     }
     if (!guestName || !guestPhone || !accessToken) return;
@@ -219,17 +222,19 @@ export default function RealBookingView({ propertyId }: { propertyId: string }) 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between text-gray-600">
                     <span>{bookingType === "hourly" ? `Room rate (${hours}h)` : "Room rate (full day)"}</span>
-                    <span className="font-bold text-gray-900">₹{baseTotal}</span>
+                    <span className="font-bold text-gray-900">{quote ? rupees(quote.basePaise) : "—"}</span>
                   </div>
+                  {quote?.capApplied && <p className="text-xs font-semibold text-green-700">Capped at the full-day price</p>}
                   <div className="flex justify-between text-gray-600">
-                    <span>Taxes & fees (18%)</span>
-                    <span className="font-bold text-gray-900">₹{taxAmount}</span>
+                    <span>GST{quote ? ` (${quote.gstRatePct}%)` : ""}</span>
+                    <span className="font-bold text-gray-900">{quote ? rupees(quote.gstPaise) : "—"}</span>
                   </div>
                 </div>
                 <div className="border-t border-gray-100 pt-3 flex justify-between items-center">
                   <span className="font-bold text-gray-900">Total</span>
-                  <span className="text-2xl font-black text-orange-600">₹{finalTotal}</span>
+                  <span className="text-2xl font-black text-orange-600">{quote ? rupees(quote.totalPaise) : "—"}</span>
                 </div>
+                {quoteIsEstimate && quote && <p className="text-xs text-gray-400">Estimate. The final price is confirmed when you book.</p>}
 
                 <button
                   onClick={handleProceed}

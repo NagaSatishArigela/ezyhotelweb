@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { ChevronUp, Clock, Users, BedDouble, ChevronDown } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import type { PublicBookingPolicy, PublicRoomType } from "@/lib/api";
-import { to24Hour } from "@/lib/time";
+import { istCheckInDate, keepOrFirst, todayIst } from "@/lib/checkin";
+import { rupees } from "@/lib/stay-price";
+import { useStayOptions } from "./useStayOptions";
 
 interface RealHotelBookingPanelProps {
   propertyId: string;
@@ -14,22 +16,12 @@ interface RealHotelBookingPanelProps {
   minBookingHours: number | null;
 }
 
-const TIME_SLOTS = [
-  "06:00 AM", "07:00 AM", "08:00 AM", "09:00 AM", "10:00 AM", "11:00 AM",
-  "12:00 PM", "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM", "05:00 PM",
-  "06:00 PM", "07:00 PM", "08:00 PM", "09:00 PM", "10:00 PM", "11:00 PM",
-];
-
 const ROOM_TYPE_LABELS: Record<string, string> = {
   ac: "AC Room",
   nonac: "Non-AC Room",
   dorm: "Dorm",
   suite: "Suite",
 };
-
-function todayStr() {
-  return new Date().toISOString().split("T")[0];
-}
 
 export default function RealHotelBookingPanel({
   propertyId,
@@ -48,9 +40,15 @@ export default function RealHotelBookingPanel({
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState(bookableRoomTypes[0]?.id ?? "");
   const [selectedHours, setSelectedHours] = useState(minBookingHours ?? 3);
   const [isSummaryOpen, setIsSummaryOpen] = useState(true);
-  const [checkInDate, setCheckInDate] = useState(todayStr());
-  const [checkInTime, setCheckInTime] = useState("12:00 PM");
+  const [checkInDate, setCheckInDate] = useState(todayIst());
+  const [pickedTime, setPickedTime] = useState("12:00 PM");
   const [guests, setGuests] = useState(2);
+
+  const roomForStay = bookableRoomTypes.find((r) => r.id === selectedRoomTypeId) ?? bookableRoomTypes[0];
+  const stayHours = bookingType === "hourly" ? selectedHours : 24;
+  const { slots, quote, quoteIsEstimate } = useStayOptions(propertyId, roomForStay, checkInDate, stayHours);
+  // Check-in starts on the hour or half hour, at a time the hotel still takes.
+  const checkInTime = keepOrFirst(pickedTime, slots);
 
   if (bookableRoomTypes.length === 0 || (!allowHourly && !allowFullday)) {
     return (
@@ -65,26 +63,18 @@ export default function RealHotelBookingPanel({
   const hourlyRupees = selectedRoomType.hourlyRatePaise != null ? selectedRoomType.hourlyRatePaise / 100 : null;
   const fulldayRupees = selectedRoomType.fulldayRatePaise != null ? selectedRoomType.fulldayRatePaise / 100 : null;
 
-  const baseTotal =
-    bookingType === "hourly"
-      ? Math.round((hourlyRupees ?? 0) * selectedHours)
-      : Math.round(fulldayRupees ?? 0);
-  const taxAmount = Math.round(baseTotal * 0.18);
-  const totalWithTax = baseTotal + taxAmount;
+  const totalWithTax = quote ? rupees(quote.totalPaise) : "—";
 
-  const checkOutStr = (() => {
-    const time24 = to24Hour(checkInTime);
-    const checkIn = new Date(`${checkInDate}T${time24}:00`);
-    const hoursToAdd = bookingType === "hourly" ? selectedHours : 24;
-    const checkOut = new Date(checkIn.getTime() + hoursToAdd * 3600000);
-    return checkOut.toLocaleString("en-IN", {
-      day: "numeric", month: "short", year: "2-digit",
-      hour: "numeric", minute: "2-digit", hour12: true,
-    });
-  })();
+  const checkIn = checkInTime ? istCheckInDate(checkInDate, checkInTime) : null;
+  const checkOutStr = checkIn
+    ? new Date(checkIn.getTime() + stayHours * 3600000).toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "2-digit",
+        hour: "numeric", minute: "2-digit", hour12: true,
+      })
+    : "—";
 
   const selectedRate = bookingType === "hourly" ? hourlyRupees : fulldayRupees;
-  const canReserve = selectedRate != null && selectedRate > 0 && guests <= Math.min(selectedRoomType.maxOccupancy ?? 10, 50) && selectedRoomType.count > 0 && !!checkInDate;
+  const canReserve = selectedRate != null && selectedRate > 0 && guests <= Math.min(selectedRoomType.maxOccupancy ?? 10, 50) && selectedRoomType.count > 0 && !!checkInDate && !!checkIn && quote != null;
 
   const handleReserve = () => {
     if (!canReserve) return;
@@ -152,7 +142,7 @@ export default function RealHotelBookingPanel({
                   <input
                     type="date"
                     value={checkInDate}
-                    min={todayStr()}
+                    min={todayIst()}
                     onChange={(e) => setCheckInDate(e.target.value)}
                     className="w-full text-[11px] font-bold text-gray-800 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-orange-400 transition-colors"
                   />
@@ -161,16 +151,21 @@ export default function RealHotelBookingPanel({
                   <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Check-in Time</label>
                   <div className="relative">
                     <select
+                      aria-label="Check-in time"
                       value={checkInTime}
-                      onChange={(e) => setCheckInTime(e.target.value)}
+                      onChange={(e) => setPickedTime(e.target.value)}
+                      disabled={slots.length === 0}
                       className="w-full appearance-none text-[11px] font-bold text-gray-800 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-orange-400 transition-colors pr-7"
                     >
-                      {TIME_SLOTS.map((t) => <option key={t}>{t}</option>)}
+                      {slots.length === 0 ? <option value="">No times left</option> : slots.map((t) => <option key={t}>{t}</option>)}
                     </select>
                     <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-400 pointer-events-none" />
                   </div>
                 </div>
               </div>
+              {slots.length === 0 && (
+                <p role="status" className="text-[11px] text-orange-700 -mt-2">No check-in times are left on this date for this stay. Pick another day or a shorter stay.</p>
+              )}
 
               {/* Guests */}
               <div className="bg-gray-50 border border-gray-100 rounded-xl p-3">
@@ -190,7 +185,7 @@ export default function RealHotelBookingPanel({
                   <div className="flex justify-between items-end">
                     <label className="text-[9px] font-black text-gray-600 uppercase tracking-[0.2em]">Duration</label>
                     <div className="text-right">
-                      <span className="text-2xl font-black text-gray-900 tracking-tighter">{selectedHours}</span>
+                      <span data-testid="stay-hours" className="text-2xl font-black text-gray-900 tracking-tighter">{selectedHours}</span>
                       <span className="text-xs font-black text-gray-400 uppercase ml-1">Hrs</span>
                     </div>
                   </div>
@@ -220,7 +215,7 @@ export default function RealHotelBookingPanel({
                       <div>
                         <p className="text-[8px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Check-in</p>
                         <p className="text-[10px] font-black text-gray-900 leading-tight" suppressHydrationWarning>
-                          {new Date(checkInDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" })}, {checkInTime}
+                          {new Date(`${checkInDate}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "2-digit" })}, {checkInTime || "—"}
                         </p>
                       </div>
                       <div className="text-[8px] font-black text-gray-400 px-2 py-1 bg-white rounded-full border border-gray-100 uppercase tracking-widest shrink-0">
@@ -237,16 +232,20 @@ export default function RealHotelBookingPanel({
                     <div className="bg-white border border-gray-100 rounded-2xl p-3 space-y-2">
                       <div className="flex justify-between text-[10px] font-bold text-gray-500">
                         <span>{bookingType === "hourly" ? `₹${hourlyRupees} × ${selectedHours}h` : "Full day rate"}</span>
-                        <span className="text-gray-900">₹{baseTotal}</span>
+                        <span className="text-gray-900">{quote ? rupees(quote.basePaise) : "—"}</span>
                       </div>
+                      {quote?.capApplied && (
+                        <p className="text-[10px] font-bold text-green-700">Capped at the full-day price{fulldayRupees != null ? ` of ₹${fulldayRupees}` : ""}</p>
+                      )}
                       <div className="flex justify-between text-[10px] font-bold text-gray-500">
-                        <span>Taxes & fees (18%)</span>
-                        <span className="text-gray-900">₹{taxAmount}</span>
+                        <span>GST{quote ? ` (${quote.gstRatePct}%)` : ""}</span>
+                        <span className="text-gray-900">{quote ? rupees(quote.gstPaise) : "—"}</span>
                       </div>
                       <div className="border-t border-gray-100 pt-2 flex justify-between text-sm font-black text-gray-900">
                         <span>Total</span>
-                        <span>₹{totalWithTax}</span>
+                        <span>{totalWithTax}</span>
                       </div>
+                      {quoteIsEstimate && quote && <p className="text-[9px] font-bold text-gray-400">Estimate. The final price is confirmed when you book.</p>}
                     </div>
                   </div>
                 )}
@@ -255,8 +254,8 @@ export default function RealHotelBookingPanel({
               {!canReserve && <p role="status" className="text-sm text-orange-700">Choose an available rate, date, and guest count for this room.</p>}
               <div className="pt-2 flex items-center justify-between px-1">
                 <div className="flex flex-col">
-                  <span className="text-3xl font-black text-gray-900 tracking-tighter">₹{totalWithTax}</span>
-                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">incl. taxes & fees</span>
+                  <span className="text-3xl font-black text-gray-900 tracking-tighter">{totalWithTax}</span>
+                  <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">incl. GST</span>
                 </div>
                 <button
                   onClick={handleReserve}
@@ -279,7 +278,7 @@ export default function RealHotelBookingPanel({
               <Clock className="w-3 h-3" /> {bookingType === "hourly" ? `${selectedHours}h` : "Full day"} · {guests} guest{guests > 1 ? "s" : ""}
             </span>
             <div className="flex items-center gap-2">
-              <span className="text-2xl font-black text-orange-600 tracking-tighter">₹{totalWithTax}</span>
+              <span className="text-2xl font-black text-orange-600 tracking-tighter">{totalWithTax}</span>
               <span className="bg-green-100 text-green-700 text-[9px] font-black px-1.5 py-0.5 rounded uppercase">incl. tax</span>
             </div>
           </div>

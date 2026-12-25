@@ -1,0 +1,48 @@
+import type { StayQuote } from "./api";
+
+/**
+ * Local price estimate, used only when the server's quote endpoint can't be
+ * reached (for example an older server). It follows the server's default
+ * rules: per-hour price capped at the full-day price, whole days for longer
+ * stays, and GST by tariff slab (5% when the room's day price is up to
+ * Rs 7,500, otherwise 18%). The server's quote is what the guest pays.
+ */
+const HOURS_PER_DAY = 24;
+const GST_THRESHOLD_PAISE = 7_500_00;
+const GST_LOW_PCT = 5;
+const GST_HIGH_PCT = 18;
+
+export function estimateQuote(hourlyRatePaise: number | null, fulldayRatePaise: number | null, hours: number): StayQuote | null {
+  if (!Number.isInteger(hours) || hours < 1) return null;
+  const fullDays = Math.floor(hours / HOURS_PER_DAY);
+  const extraHours = hours % HOURS_PER_DAY;
+  let basePaise: number;
+  let capApplied = false;
+  if (hourlyRatePaise == null) {
+    if (fulldayRatePaise == null || extraHours !== 0) return null;
+    basePaise = fullDays * fulldayRatePaise;
+  } else if (fulldayRatePaise == null) {
+    basePaise = hours * hourlyRatePaise;
+  } else {
+    const extra = extraHours * hourlyRatePaise;
+    capApplied = extra > fulldayRatePaise;
+    basePaise = fullDays * fulldayRatePaise + Math.min(extra, fulldayRatePaise);
+  }
+  const dayPricePaise = fulldayRatePaise ?? (hourlyRatePaise ?? 0) * HOURS_PER_DAY;
+  const gstRatePct = dayPricePaise <= GST_THRESHOLD_PAISE ? GST_LOW_PCT : GST_HIGH_PCT;
+  const gstPaise = Math.round((basePaise * gstRatePct) / 100);
+  const capFromHours =
+    hourlyRatePaise && fulldayRatePaise && Math.ceil(fulldayRatePaise / hourlyRatePaise) < HOURS_PER_DAY
+      ? Math.ceil(fulldayRatePaise / hourlyRatePaise)
+      : null;
+  return {
+    hours, fullDays, extraHours, basePaise, capApplied,
+    label: hours >= HOURS_PER_DAY ? "fullday" : "hourly",
+    gstRatePct, gstPaise, totalPaise: basePaise + gstPaise, capFromHours,
+  };
+}
+
+/** "₹1,234" from paise, rounded to whole rupees. */
+export function rupees(paise: number): string {
+  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
+}

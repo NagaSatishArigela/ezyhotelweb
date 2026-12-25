@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import QRCode from "react-qr-code";
 import { ApiError, Booking, PublicPropertyDetail, bookingsApi, publicPropertiesApi } from "@/lib/api";
-// bookingsApi.checkIn / checkOut are staff operations — not exposed to guests here
+import { deskPass } from "@/lib/checkin";
 import { useAppSelector } from "@/store/hooks";
 import { selectAccessToken } from "@/store/selectors/authSelectors";
 
@@ -72,11 +72,12 @@ export default function RealBookingConfirm({ bookingId }: { bookingId: string })
   const checkIn = new Date(booking.checkInAt);
   const checkOut = new Date(booking.checkOutAt);
   const fmt = (d: Date) =>
-    d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "2-digit", hour: "numeric", minute: "2-digit", hour12: true });
+    d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "2-digit", hour: "numeric", minute: "2-digit", hour12: true });
   const roomType = property.roomTypes.find((r) => r.id === booking.roomTypeId);
   const totalRupees = Math.round(booking.totalAmountPaise / 100);
   const title = ({ voided: "Booking expired", pending_payment: "Payment pending", confirmed: "Booking Confirmed!", checked_in: "Checked in", completed: "Stay completed", cancelled: "Booking cancelled", no_show: "Booking marked as no-show" } satisfies Record<Booking["status"], string>)[booking.status];
-  const canCheckIn = booking.status === "confirmed" || booking.status === "checked_in";
+  // Guests never check themselves in: the hotel desk scans this QR.
+  const pass = deskPass(booking);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] pb-16">
@@ -151,12 +152,17 @@ export default function RealBookingConfirm({ bookingId }: { bookingId: string })
             </div>
           </div>
 
-          {canCheckIn && <div className="p-5 flex flex-col items-center gap-3">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Show this at check-in</p>
+          {pass.kind === "qr" && <div className="p-5 flex flex-col items-center gap-3" data-testid="desk-qr">
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Show this QR at the front desk</p>
             <div className="bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-              <QRCode value={booking.qrCode ?? `EZY:${booking.bookingRef}:${booking.propertyId}`} size={128} level="M" />
+              <QRCode value={pass.value} size={176} level="M" title={`Check-in QR for booking ${pass.bookingRef}`} />
             </div>
-            <p className="text-[10px] text-gray-400 font-medium">{booking.bookingRef}</p>
+            <p className="text-[10px] text-gray-400 font-medium">{pass.bookingRef}</p>
+            <p className="text-[11px] text-gray-500 text-center max-w-xs">The hotel scans this to check you in. It works once.</p>
+          </div>}
+          {pass.kind === "reference" && <div className="p-5 text-center" data-testid="desk-reference">
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">At the front desk</p>
+            <p className="mt-2 text-sm text-gray-700">Give your booking reference <span className="font-black">{pass.bookingRef}</span> and your ID. Your QR will show here once the booking is confirmed.</p>
           </div>}
         </div>
 
@@ -174,7 +180,7 @@ export default function RealBookingConfirm({ bookingId }: { bookingId: string })
           <div className={`mb-3 transition-all duration-500 delay-250 ${show ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
             <div className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold border ${booking.status === "checked_in" ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-green-50 border-green-200 text-green-700"}`}>
               <CheckCircle className="w-4 h-4" />
-              {booking.status === "checked_in" ? "Checked in — enjoy your stay!" : "Show QR code at front desk to check in"}
+              {pass.kind === "checked_in" ? "Checked in. Enjoy your stay!" : "The hotel checks you in at the front desk"}
             </div>
           </div>
         )}
