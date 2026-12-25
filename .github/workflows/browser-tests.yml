@@ -5,8 +5,7 @@
 # that server and runs e2e/live/ as a guest: half-hour check-in times, the
 # server's price with GST, booking, sandbox payment and the desk QR.
 #
-# Until the server and portal PRs merge, these refs point at their branches;
-# switch both to master afterwards. Every secret and seed password is
+# Both refs are master, where the server and portal PRs are merged. Every secret and seed password is
 # generated per run. Nothing is deployed and no real payment is made.
 name: Browser tests
 
@@ -22,8 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SERVER_REF: feat/hourly-desk-portal-v2
-  PORTAL_REF: feat/portal-v2-all-roles
+  SERVER_REF: master
+  PORTAL_REF: master
 
 jobs:
   guest-live:
