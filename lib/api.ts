@@ -298,6 +298,8 @@ export interface Booking {
   guestCount: number;
   baseAmountPaise: number;
   gstAmountPaise: number;
+  /** Who charges and pays the GST: the hotel, or EzyHotels for the hotel (section 9(5)). */
+  gstPaidBy?: "hotel" | "ezyhotels" | null;
   platformFeePaise: number;
   totalAmountPaise: number;
   status: BookingStatus;
