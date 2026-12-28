@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import QRCode from "react-qr-code";
 import { ApiError, Booking, PublicPropertyDetail, bookingsApi, publicPropertiesApi } from "@/lib/api";
+import { gstNote } from "@/lib/stay-price";
 import { deskPass } from "@/lib/checkin";
 import { useAppSelector } from "@/store/hooks";
 import { selectAccessToken } from "@/store/selectors/authSelectors";
@@ -149,6 +150,7 @@ export default function RealBookingConfirm({ bookingId }: { bookingId: string })
             <div>
               <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Booking total</p>
               <p className="text-sm font-black text-green-600">₹{totalRupees}</p>
+              {gstNote(booking) && <p className="text-[10px] text-gray-500 mt-0.5" data-testid="gst-paid-by">{gstNote(booking)}</p>}
             </div>
           </div>
 

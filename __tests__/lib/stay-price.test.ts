@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateQuote, festivalLine, quoteTimeForDate, rupees } from "@/lib/stay-price";
+import { estimateQuote, festivalLine, gstNote, quoteTimeForDate, rupees } from "@/lib/stay-price";
 
 describe("local price estimate (used only when the server quote is unavailable)", () => {
   it("charges per hour below the cap, with 5% GST for a day price up to Rs 7,500", () => {
@@ -25,8 +25,10 @@ describe("local price estimate (used only when the server quote is unavailable)"
     expect(q.label).toBe("fullday");
   });
 
-  it("uses 18% GST above Rs 7,500 a day", () => {
-    expect(estimateQuote(1_000_00, 8_000_00, 3)!.gstRatePct).toBe(18);
+  it("tests the Rs 7,500 limit on the price charged: a short stay in an Rs 8,000 room is 5%, a full day 18%", () => {
+    expect(estimateQuote(1_000_00, 8_000_00, 3)!.gstRatePct).toBe(5);
+    expect(estimateQuote(1_000_00, 8_000_00, 24)!.gstRatePct).toBe(18);
+    expect(estimateQuote(2_000_00, 8_000_00, 6)!.gstRatePct).toBe(18);
   });
 
   it("sells a day-only room in whole days only", () => {
@@ -53,5 +55,13 @@ describe("festival prices", () => {
   it("asks for the quote at noon IST on the chosen date", () => {
     expect(quoteTimeForDate("2027-10-29")).toBe("2027-10-29T06:30:00.000Z");
     expect(quoteTimeForDate("")).toBeUndefined();
+  });
+});
+
+describe("gstNote", () => {
+  it("says who charges the GST", () => {
+    expect(gstNote({ gstAmountPaise: 30_00, gstPaidBy: "hotel" })).toBe("Includes ₹30 GST charged by the hotel");
+    expect(gstNote({ gstAmountPaise: 30_00, gstPaidBy: "ezyhotels" })).toBe("Includes ₹30 GST, paid by EzyHotels for the hotel");
+    expect(gstNote({ gstAmountPaise: 30_00 })).toBeNull();
   });
 });

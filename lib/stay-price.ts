@@ -4,8 +4,9 @@ import type { StayQuote } from "./api";
  * Local price estimate, used only when the server's quote endpoint can't be
  * reached (for example an older server). It follows the server's default
  * rules: per-hour price capped at the full-day price, whole days for longer
- * stays, and GST by tariff slab (5% when the room's day price is up to
- * Rs 7,500, otherwise 18%). The server's quote is what the guest pays.
+ * stays, and GST by the government's slab on the value actually charged
+ * per room per day (5% up to Rs 7,500, otherwise 18%; a stay under a day is
+ * tested on its own price). The server's quote is what the guest pays.
  */
 const HOURS_PER_DAY = 24;
 const GST_THRESHOLD_PAISE = 7_500_00;
@@ -28,8 +29,8 @@ export function estimateQuote(hourlyRatePaise: number | null, fulldayRatePaise: 
     capApplied = extra > fulldayRatePaise;
     basePaise = fullDays * fulldayRatePaise + Math.min(extra, fulldayRatePaise);
   }
-  const dayPricePaise = fulldayRatePaise ?? (hourlyRatePaise ?? 0) * HOURS_PER_DAY;
-  const gstRatePct = dayPricePaise <= GST_THRESHOLD_PAISE ? GST_LOW_PCT : GST_HIGH_PCT;
+  const perDayPaise = fullDays > 0 ? (fulldayRatePaise ?? basePaise / fullDays) : basePaise;
+  const gstRatePct = perDayPaise <= GST_THRESHOLD_PAISE ? GST_LOW_PCT : GST_HIGH_PCT;
   const gstPaise = Math.round((basePaise * gstRatePct) / 100);
   const capFromHours =
     hourlyRatePaise && fulldayRatePaise && Math.ceil(fulldayRatePaise / hourlyRatePaise) < HOURS_PER_DAY
@@ -60,4 +61,16 @@ export function festivalLine(quote: Pick<StayQuote, "festival" | "normalTotalPai
 /** Noon IST on a date: any time that day prices the same, so the quote can follow the date. */
 export function quoteTimeForDate(date: string): string | undefined {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00+05:30`).toISOString() : undefined;
+}
+
+/**
+ * One line on who charges the booking's GST, for the guest's receipt: the
+ * hotel itself, or EzyHotels on the hotel's behalf (GST section 9(5), when
+ * the hotel isn't registered).
+ */
+export function gstNote(b: { gstAmountPaise: number; gstPaidBy?: "hotel" | "ezyhotels" | null }): string | null {
+  const gst = rupees(b.gstAmountPaise);
+  if (b.gstPaidBy === "hotel") return `Includes ${gst} GST charged by the hotel`;
+  if (b.gstPaidBy === "ezyhotels") return `Includes ${gst} GST, paid by EzyHotels for the hotel`;
+  return null;
 }
