@@ -172,9 +172,10 @@ function RegisterForm() {
     try {
       const res = await authApi.sendOtp(clean);
       setPhone(clean);
+      // A staging server returns the code itself (it has no SMS gateway).
       const backendOtp = typeof res?.otp === "string" ? res.otp : undefined;
       const generatedDevOtp =
-        isDevMode() && otpExposureEnabled ? (backendOtp ?? buildDevOtp(clean)) : null;
+        backendOtp ?? (isDevMode() && otpExposureEnabled ? buildDevOtp(clean) : null);
       setDevOtp(generatedDevOtp);
       if (generatedDevOtp) {
         setOtpValue(generatedDevOtp);
@@ -408,9 +409,9 @@ function RegisterForm() {
                   placeholder="000000"
                   className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-center text-lg tracking-[0.5em] font-mono outline-none focus:ring-2 focus:ring-orange-500"
                 />
-                {isDevMode() && devOtp && (
-                  <div className="mt-2 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    <span>Dev OTP</span>
+                {devOtp && (
+                  <div className="mt-2 flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" data-testid="test-otp">
+                    <span>Test code (staging only)</span>
                     <span className="font-mono text-base tracking-[0.2em]">{devOtp}</span>
                   </div>
                 )}

@@ -30,6 +30,19 @@ const SECURITY_HEADERS = [
   },
 ];
 
+/** The configured API's own host, for hotel photos it serves at /media/photos. */
+function apiPhotoPattern(): { protocol: "https" | "http"; hostname: string; pathname: string }[] {
+  const raw = process.env.NEXT_PUBLIC_API_URL;
+  if (!raw) return [];
+  try {
+    const url = new URL(raw);
+    const protocol = url.protocol === "http:" ? "http" : "https";
+    return [{ protocol, hostname: url.hostname, pathname: "/media/photos/**" }];
+  } catch {
+    return [];
+  }
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
   async headers() {
@@ -51,8 +64,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "unpkg.com" },
       { protocol: "https", hostname: "www.shutterstock.com" },
       // Locally-uploaded property photos/docs served by the backend (dev).
-      // Production would whitelist the S3/CDN host instead.
       { protocol: "http", hostname: "localhost", port: "4000" },
+      // Hotel photos served by the API (/media/photos/...).
+      { protocol: "https", hostname: "*.up.railway.app", pathname: "/media/photos/**" },
+      ...apiPhotoPattern(),
     ],
   },
   experimental: {
