@@ -1,7 +1,10 @@
 import type { PublicPropertyType, OtherAccommodation, DormitoryDetails } from "./accommodation";
 export type { PublicPropertyType } from "./accommodation";
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "https://ezyhotelserver-production.up.railway.app";
+/** The API's address with no trailing slash, so `${API_BASE_URL}/path` never doubles it. */
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL?.trim() || "https://ezyhotelserver-production.up.railway.app"
+).replace(/\/+$/, "");
+const BASE_URL = API_BASE_URL;
 
 // ── Request helper ──────────────────────────────────────────────────────────
 
