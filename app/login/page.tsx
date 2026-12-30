@@ -9,7 +9,7 @@ import { useSelector } from "react-redux";
 import { setUser, setLoading, clearUser } from "@/store/authSlice";
 import { selectIsAuthenticated } from "@/store/selectors/authSelectors";
 import { useToast } from "@/components/client/Toast";
-import { authApi, ApiError } from "@/lib/api";
+import { authApi, ApiError, type LoginResponse } from "@/lib/api";
 import { safeInternalRedirect } from "@/lib/navigation";
 import { clearAuth, saveAuthImmediate } from "@/lib/persist";
 
@@ -19,6 +19,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldError, setFieldError] = useState("");
+  const [demoReady, setDemoReady] = useState(false);
 
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
@@ -61,6 +62,13 @@ function LoginForm() {
     return () => { cancelled = true; };
   }, [isAuthenticated, dispatch, safeRedirect]);
 
+  // Staging servers offer a one-tap demo guest; elsewhere this stays hidden.
+  useEffect(() => {
+    let cancelled = false;
+    authApi.demoAvailable().then((ok) => { if (!cancelled) setDemoReady(ok); });
+    return () => { cancelled = true; };
+  }, []);
+
   // Shown when redirected from /register after existing phone detected
   const existingAccount = searchParams.get("existing") === "1";
 
@@ -71,47 +79,7 @@ function LoginForm() {
     setIsSubmitting(true);
     dispatch(setLoading(true));
     try {
-      const result = await authApi.login(email, password);
-      const { user, tokens } = result;
-
-      // Store access token in httpOnly cookie for proxy.ts
-      const sessionRes = await fetch("/api/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }),
-      });
-      if (!sessionRes.ok) throw new Error("Failed to store session");
-
-      const authUser = {
-        id: 0,
-        name: user.email.split("@")[0],
-        username: user.email.split("@")[0],
-        email: user.email,
-      };
-
-      dispatch(
-        setUser({
-          user: authUser,
-          role: "guest",
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-        })
-      );
-
-      // Write synchronously — the full-page navigation below would otherwise
-      // race the debounced store subscriber and drop the tokens on reload.
-      saveAuthImmediate({
-        user: authUser,
-        role: "guest",
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      });
-
-      success("Welcome back!");
-      const target = safeRedirect ?? "/hotels";
-      if (window.location.href !== target) {
-        window.location.href = target;
-      }
+      await finishSignIn(await authApi.login(email, password));
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Login failed. Check your credentials.";
       setFieldError(msg);
@@ -119,6 +87,65 @@ function LoginForm() {
       dispatch(setLoading(false));
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleDemoGuest() {
+    setFieldError("");
+    setIsSubmitting(true);
+    dispatch(setLoading(true));
+    try {
+      await finishSignIn(await authApi.demoGuestLogin());
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : "The demo guest could not sign in. Try again in a minute.";
+      setFieldError(msg);
+      error(msg);
+      dispatch(setLoading(false));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function finishSignIn(result: LoginResponse) {
+    const { user, tokens } = result;
+
+    // Store access token in httpOnly cookie for proxy.ts
+    const sessionRes = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }),
+    });
+    if (!sessionRes.ok) throw new Error("Failed to store session");
+
+    const authUser = {
+      id: 0,
+      name: user.email.split("@")[0],
+      username: user.email.split("@")[0],
+      email: user.email,
+    };
+
+    dispatch(
+      setUser({
+        user: authUser,
+        role: "guest",
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      })
+    );
+
+    // Write synchronously — the full-page navigation below would otherwise
+    // race the debounced store subscriber and drop the tokens on reload.
+    saveAuthImmediate({
+      user: authUser,
+      role: "guest",
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    });
+
+    success("Welcome back!");
+    const target = safeRedirect ?? "/hotels";
+    if (window.location.href !== target) {
+      window.location.href = target;
     }
   }
 
@@ -206,6 +233,21 @@ function LoginForm() {
               </button>
 
             </form>
+
+            {demoReady && (
+              <div className="mt-6 rounded-xl border border-dashed border-orange-300 bg-orange-50 p-4" data-testid="demo-guest">
+                <p className="text-sm font-semibold text-gray-800">Try the website as a guest</p>
+                <p className="text-xs text-gray-500 mt-1">Staging only. Payments here are test payments, and no money moves.</p>
+                <button
+                  type="button"
+                  onClick={handleDemoGuest}
+                  disabled={isSubmitting}
+                  className="mt-3 w-full py-2.5 bg-white border border-orange-300 text-orange-700 font-semibold rounded-xl hover:bg-orange-100 disabled:opacity-60 text-sm"
+                >
+                  Continue as demo guest
+                </button>
+              </div>
+            )}
 
             <p className="text-center text-xs text-gray-500 mt-8">
               Don&apos;t have an account?{" "}

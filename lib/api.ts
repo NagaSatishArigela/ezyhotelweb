@@ -149,6 +149,24 @@ export const authApi = {
     });
   },
 
+  /** Staging only: the server answers 404 elsewhere, so this resolves false. */
+  async demoAvailable(): Promise<boolean> {
+    try {
+      const roles = await request<unknown[]>("/demo/roles", { method: "GET" });
+      return Array.isArray(roles);
+    } catch {
+      return false;
+    }
+  },
+
+  /** Staging only: signs in as the seeded demo guest. */
+  demoGuestLogin(): Promise<LoginResponse> {
+    return request("/demo/login", {
+      method: "POST",
+      body: JSON.stringify({ role: "guest" }),
+    });
+  },
+
   me(accessToken: string): Promise<MeResponse> {
     return request("/auth/me", { method: "GET" }, accessToken);
   },
