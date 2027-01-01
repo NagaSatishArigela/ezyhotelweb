@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { StoreProvider } from "@/components/client/StoreProvider";
-import { Header } from "@/components/client/Header";
+import { SiteHeader } from "@/components/client/SiteHeader";
+import { Footer } from "@/components/server/Footer";
 import { ToastProvider } from "@/components/client/Toast";
 import BackToTop from "@/components/client/BackToTop";
 import { AuthRestorer } from "@/components/client/AuthRestorer";
@@ -20,6 +21,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
   themeColor: "#F05A00",
 };
 
@@ -53,8 +55,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AuthRestorer />
           <AuthRefresher />
           <ToastProvider>
-            <Header />
-            {children}
+            <SiteHeader />
+            <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+              {children}
+            </div>
+            <Footer />
             <BackToTop />
           </ToastProvider>
         </StoreProvider>
