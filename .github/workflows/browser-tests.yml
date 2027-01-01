@@ -191,6 +191,22 @@ jobs:
           LIVE_STATE_FILE: ${{ runner.temp }}/live-state.json
         run: npx playwright test e2e/live --retries=1 --reporter=line
 
+      - name: Take the site shell screenshots
+        if: always()
+        working-directory: web
+        env:
+          CI: 'true'
+          E2E_BASE_URL: http://localhost:3001
+        run: npx playwright test e2e/screens --retries=0 --reporter=line
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-screens
+          path: web/e2e-screens
+          retention-days: 14
+
       - name: Server and site logs
         if: failure()
         run: |

@@ -1,0 +1,77 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * Step 1 screenshots and menu checks: header, Cities and Help menus, the
+ * phone menu sheet and the footer, at the handoff's 390 and 1280 px widths.
+ * Pictures go to e2e-screens/ for comparison with the handoff's screens/.
+ */
+const OUT = "e2e-screens";
+
+async function shot(page: Page, name: string, fullPage = false) {
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage });
+}
+
+test.describe("site shell, desktop 1280", () => {
+  test.use({ viewport: { width: 1280, height: 1000 } });
+
+  test("menus open on click and close on Escape", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Main" }).first();
+    const cities = nav.getByRole("button", { name: "Cities" });
+    await expect(cities).toHaveAttribute("aria-expanded", "false");
+    await shot(page, "desktop-1280-header");
+
+    await cities.click();
+    await expect(cities).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("link", { name: "Visakhapatnam" }).first()).toBeVisible();
+    await shot(page, "desktop-1280-menu-cities");
+    await page.keyboard.press("Escape");
+    await expect(cities).toHaveAttribute("aria-expanded", "false");
+    await expect(cities).toBeFocused();
+
+    const help = nav.getByRole("button", { name: "Help" });
+    await help.click();
+    await expect(page.getByRole("link", { name: /Call us/ }).first()).toBeVisible();
+    await shot(page, "desktop-1280-menu-help");
+    await page.mouse.click(1200, 900);
+    await expect(help).toHaveAttribute("aria-expanded", "false");
+
+    await page.goto("/hotels");
+    await expect(nav.getByRole("link", { name: "Hotels" })).toHaveAttribute("aria-current", "page");
+    await shot(page, "desktop-1280-results-header");
+
+    await page.goto("/terms");
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await page.getByRole("contentinfo").screenshot({ path: `${OUT}/desktop-1280-footer.png` });
+  });
+});
+
+test.describe("site shell, phone 390", () => {
+  test.use({ viewport: { width: 390, height: 1000 }, isMobile: true, hasTouch: true });
+
+  test("one menu button holds everything", async ({ page }) => {
+    await page.goto("/");
+    await shot(page, "phone-390-header");
+    const menu = page.getByRole("button", { name: "Menu" });
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    const sheet = page.locator("#menu-main");
+    await expect(sheet.getByRole("link", { name: "Log in" })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: /List your property/ })).toBeVisible();
+    await shot(page, "phone-390-menu");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+
+    await page.goto("/terms");
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await page.getByRole("contentinfo").screenshot({ path: `${OUT}/phone-390-footer.png` });
+  });
+
+  test("works at 320 px without sideways scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/terms");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await shot(page, "phone-320-header");
+  });
+});
