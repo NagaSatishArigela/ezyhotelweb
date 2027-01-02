@@ -1,8 +1,8 @@
 {
   "phone-390 home": {
-    "lcpMs": 372,
+    "lcpMs": 120,
     "scriptKb": 181,
-    "transferKb": 381,
+    "transferKb": 382,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -13,7 +13,7 @@
     }
   },
   "phone-390 results": {
-    "lcpMs": 352,
+    "lcpMs": 348,
     "scriptKb": 0,
     "transferKb": 84,
     "problems": {
@@ -26,7 +26,7 @@
     }
   },
   "phone-390 hotel": {
-    "lcpMs": 356,
+    "lcpMs": 352,
     "scriptKb": 0,
     "transferKb": 116,
     "problems": {
@@ -39,9 +39,9 @@
     }
   },
   "phone-390 checkout": {
-    "lcpMs": 348,
+    "lcpMs": 48,
     "scriptKb": 0,
-    "transferKb": 103,
+    "transferKb": 96,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -52,9 +52,9 @@
     }
   },
   "phone-390 login": {
-    "lcpMs": 60,
+    "lcpMs": 48,
     "scriptKb": 0,
-    "transferKb": 90,
+    "transferKb": 89,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -65,9 +65,9 @@
     }
   },
   "phone-390 my-bookings": {
-    "lcpMs": 40,
+    "lcpMs": 36,
     "scriptKb": 0,
-    "transferKb": 82,
+    "transferKb": 83,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -78,7 +78,7 @@
     }
   },
   "desktop-1280 home": {
-    "lcpMs": 156,
+    "lcpMs": 136,
     "scriptKb": 187,
     "transferKb": 430,
     "problems": {
@@ -91,7 +91,7 @@
     }
   },
   "desktop-1280 results": {
-    "lcpMs": 352,
+    "lcpMs": 348,
     "scriptKb": 0,
     "transferKb": 119,
     "problems": {
@@ -104,7 +104,7 @@
     }
   },
   "desktop-1280 hotel": {
-    "lcpMs": 52,
+    "lcpMs": 56,
     "scriptKb": 0,
     "transferKb": 136,
     "problems": {
@@ -117,9 +117,9 @@
     }
   },
   "desktop-1280 checkout": {
-    "lcpMs": 48,
+    "lcpMs": 332,
     "scriptKb": 0,
-    "transferKb": 105,
+    "transferKb": 109,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -130,7 +130,7 @@
     }
   },
   "desktop-1280 login": {
-    "lcpMs": 36,
+    "lcpMs": 28,
     "scriptKb": 0,
     "transferKb": 107,
     "problems": {
@@ -143,9 +143,9 @@
     }
   },
   "desktop-1280 my-bookings": {
-    "lcpMs": 28,
+    "lcpMs": 36,
     "scriptKb": 0,
-    "transferKb": 82,
+    "transferKb": 83,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
