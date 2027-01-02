@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 const OUT = "e2e-screens";
 // Screenshots show each screen at rest, not halfway through easing in.
-test.use({ reducedMotion: "reduce" });
+test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 async function shot(page: Page, name: string, fullPage = false) {
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage });
