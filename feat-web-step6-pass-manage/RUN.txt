@@ -1,3 +1,3 @@
 branch: feat/web-step6-pass-manage
-commit: 0ff9996e692827ef9a13d456e7f383e0c30e43dd
-run: https://github.com/NagaSatishArigela/ezyhotelweb/actions/runs/53299421151
+commit: b7acccbaee334b2954f08a7424c08e346f034782
+run: https://github.com/NagaSatishArigela/ezyhotelweb/actions/runs/53300046381
