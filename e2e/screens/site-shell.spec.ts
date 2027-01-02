@@ -116,3 +116,25 @@ test.describe("hotel page (step 3)", () => {
     });
   }
 });
+
+test.describe("sign-in (step 4)", () => {
+  test.skip(!process.env.LIVE_STATE_FILE, "LIVE_STATE_FILE is not set: run with the live server");
+  for (const [name, viewport] of [["desktop-1280", { width: 1280, height: 1000 }], ["phone-390", { width: 390, height: 1000 }]] as const) {
+    test(`${name}: mobile number, then the code`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/login");
+      await expect(page.getByRole("heading", { name: "Log in or sign up" })).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-login.png`, fullPage: true });
+
+      await page.getByRole("button", { name: "Send code" }).click();
+      await expect(page.getByText("Enter a 10-digit Indian mobile number")).toBeVisible();
+
+      // A number no other test uses, so its 30-second resend wait is free.
+      await page.getByLabel("Mobile number").fill(`8${String(Date.now()).slice(-9)}`);
+      await page.getByRole("button", { name: "Send code" }).click();
+      await expect(page.getByRole("heading", { name: "Enter the code" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Send a new code in \d+s/ })).toHaveAttribute("aria-disabled", "true");
+      await page.screenshot({ path: `${OUT}/${name}-login-code.png`, fullPage: true });
+    });
+  }
+});

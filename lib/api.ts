@@ -65,7 +65,9 @@ export type GlobalRole = "USER" | "ADMIN" | "SUPER_ADMIN" | "SUPPORT";
 export interface ServerUser {
   id: string;
   phone: string;
-  email: string;
+  /** Null for a guest who signed up with a mobile number only. */
+  email: string | null;
+  name?: string | null;
   globalRole: GlobalRole;
   isPhoneVerified: boolean;
   isEmailVerified: boolean;
@@ -113,7 +115,7 @@ export interface LoginResponse {
 export interface MeResponse {
   id: string;
   phone: string;
-  email: string;
+  email: string | null;
   globalRole: GlobalRole;
 }
 
@@ -142,6 +144,18 @@ export const authApi = {
     return request("/auth/register", {
       method: "POST",
       body: JSON.stringify({ verificationToken, email, password }),
+    });
+  },
+
+  /**
+   * Signs up a new guest with the token from verifyOtp (needsRegistration) and,
+   * if they gave one, the name on their photo ID. No email or password.
+   */
+  registerGuest(verificationToken: string, name?: string): Promise<RegisterResponse> {
+    const trimmed = name?.trim();
+    return request("/auth/register-guest", {
+      method: "POST",
+      body: JSON.stringify(trimmed ? { verificationToken, name: trimmed } : { verificationToken }),
     });
   },
 
