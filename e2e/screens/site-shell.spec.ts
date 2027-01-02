@@ -220,7 +220,7 @@ test.describe("profile (step 7)", () => {
       expect(overflow).toBeLessThanOrEqual(0);
 
       await page.getByRole("button", { name: "Log out" }).click();
-      await page.waitForURL("**/login");
+      await page.waitForURL(/\/login(\?|$)/);
     });
   }
 });
