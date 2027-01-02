@@ -173,7 +173,7 @@ function PassBody({
   const ref = booking.bookingRef;
 
   const card = (
-    <div className="rounded-lg bg-ink p-5 text-paper" data-testid="pass-card">
+    <div className="rounded-lg bg-ink p-5 text-paper motion-safe:animate-ez-in" data-testid="pass-card">
       <div className="flex items-start gap-6 max-[640px]:flex-col max-[640px]:items-stretch">
         {pass.kind === "qr" && (
           <div className="self-center rounded-md bg-paper p-3">

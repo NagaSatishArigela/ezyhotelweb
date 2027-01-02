@@ -214,7 +214,9 @@ export function StayPicker({ propertyId, hotelName, roomTypes, bookingPolicy, co
         quote && (
           <>
             <p data-testid="stay-total" className="mt-2 text-[1.75rem] leading-none font-extrabold tracking-[-0.02em] text-ink">
-              {rupees(quote.totalPaise)}
+              <span key={quote.totalPaise} className="-mx-1 rounded-sm px-1 motion-safe:animate-ez-flash">
+                {rupees(quote.totalPaise)}
+              </span>
             </p>
             <p className="mt-1 text-sm text-muted">{stayLabel(stay)}, GST included</p>
             {festivalLine(quote) && (
@@ -385,6 +387,7 @@ export function StayPicker({ propertyId, hotelName, roomTypes, bookingPolicy, co
                 <div
                   className={cn(
                     "absolute -top-[5px] -bottom-[5px] grid place-items-center rounded-md border-[2.5px] border-ink font-bold text-ink",
+                    "motion-safe:transition-[left,width,background-color] motion-safe:duration-200 motion-safe:ease-ez",
                     fits ? "bg-brand" : "bg-transparent",
                   )}
                   style={{ left: `${ruler.pick.left}%`, width: `${Math.max(ruler.pick.width, 2)}%` }}

@@ -227,7 +227,7 @@ export function PassActions({
         Need more time?
       </h2>
       {addedLeave && (
-        <p className="mt-1 font-semibold text-success" role="status">
+        <p key={addedLeave} className="mt-1 font-semibold text-success motion-safe:animate-ez-in" role="status">
           Added. You now leave by {whenLabel(new Date(addedLeave), istDate(checkIn))}.
         </p>
       )}
@@ -245,7 +245,7 @@ export function PassActions({
         </p>
       )}
       {cancel.kind === "confirm" && (
-        <div className="mt-4 rounded-lg border-[1.5px] border-ink bg-paper p-4" role="group" aria-labelledby="cancel-title">
+        <div className="mt-4 rounded-lg border-[1.5px] border-ink bg-paper p-4 motion-safe:animate-ez-in" role="group" aria-labelledby="cancel-title">
           <p id="cancel-title" className="font-semibold text-ink">
             Cancel this booking?
           </p>

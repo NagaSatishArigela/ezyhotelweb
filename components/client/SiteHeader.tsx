@@ -138,7 +138,7 @@ function Dropdown({
         {label}
         <Chevron />
       </button>
-      <div id={id} hidden={!open} className={cn(popover, panelClass)}>
+      <div id={id} hidden={!open} className={cn(popover, panelClass, "origin-top motion-safe:animate-ez-pop")}>
         {children(() => close())}
       </div>
     </div>
@@ -265,7 +265,7 @@ function PhoneMenu({ section, signedIn, login, onLogout }: MenuProps) {
       <div
         id="menu-main"
         hidden={!open}
-        className="absolute inset-x-0 top-full max-h-[calc(100dvh-76px)] overflow-y-auto border-y border-line bg-paper px-5 pt-4 pb-6 shadow-sheet"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-76px)] overflow-y-auto border-y border-line bg-paper px-5 pt-4 pb-6 shadow-sheet motion-safe:animate-ez-sheet"
       >
         {!signedIn && (
           <Link href={login} onClick={closeSheet} className={cn(ezButton({ variant: "secondary", block: true }), "mb-2 min-h-12")}>

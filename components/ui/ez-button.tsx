@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
 export const ezButton = cva(
   "inline-flex items-center justify-center gap-2 text-center no-underline cursor-pointer select-none " +
     "[&_svg]:shrink-0 aria-disabled:cursor-not-allowed " +
-    "motion-safe:transition-colors",
+    "motion-safe:transition-[color,background-color,border-color,transform] motion-safe:duration-150 motion-safe:ease-ez " +
+    "motion-safe:active:scale-[0.98] aria-disabled:active:scale-100",
   {
     variants: {
       variant: {

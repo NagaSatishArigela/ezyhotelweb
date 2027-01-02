@@ -174,3 +174,19 @@ test("keyboard: the focus ring shows, and 320 px has no sideways scroll", async 
     expect(overflow, `${p.name} at 320 px`).toBeLessThanOrEqual(0);
   }
 });
+
+test("motion: menus ease open, and nothing moves for a guest who asks for less motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const panelAnimation = async () => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Cities" }).click();
+    return page.locator("#menu-cities").evaluate((el) => getComputedStyle(el).animationName);
+  };
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await panelAnimation()).toBe("ez-pop");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await panelAnimation()).toBe("none");
+  // Buttons don't shrink on press either.
+  const pressed = await page.getByRole("link", { name: "List your property" }).first().evaluate((el) => getComputedStyle(el).transitionProperty);
+  expect(pressed).not.toContain("transform");
+});

@@ -187,7 +187,9 @@ export function Checkout({
           </dl>
           <p className="mt-3 text-sm text-muted">Total</p>
           <p data-testid="checkout-total" className="text-[1.75rem] leading-none font-extrabold tracking-[-0.02em] text-ink">
-            {rupees(quote.totalPaise)}
+            <span key={quote.totalPaise} className="-mx-1 rounded-sm px-1 motion-safe:animate-ez-flash">
+              {rupees(quote.totalPaise)}
+            </span>
           </p>
           {festivalLine(quote) && <p className="mt-1 text-sm font-semibold text-on-tint">{festivalLine(quote)}</p>}
         </>
@@ -313,7 +315,7 @@ export function Checkout({
                 <label
                   key={m.id}
                   className={cn(
-                    "flex cursor-pointer gap-3 rounded-lg border-[1.5px] p-4",
+                    "flex cursor-pointer gap-3 rounded-lg border-[1.5px] p-4 motion-safe:transition-colors motion-safe:duration-150",
                     method === m.id ? "border-2 border-ink bg-tint" : "border-control-edge bg-paper",
                   )}
                 >
