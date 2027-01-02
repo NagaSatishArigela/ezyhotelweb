@@ -1,6 +1,6 @@
 {
   "phone-390 home": {
-    "lcpMs": 204,
+    "lcpMs": 152,
     "scriptKb": 181,
     "transferKb": 381,
     "problems": {
@@ -8,17 +8,7 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "input#sp-where \"\" 30px",
-        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
-        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
-        "a \"QA Annex Vizag\" 22px",
-        "a \"QA Residency Vizag\" 22px",
-        "a \"Off an early train\" 22px",
-        "a \"Before a flight\" 22px",
-        "a \"One short night\" 22px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
@@ -31,19 +21,12 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "input#sp-where \"\" 30px",
-        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
-        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
-        "a \"QA Annex Vizag\" 22px",
-        "a \"QA Residency Vizag\" 22px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
   "phone-390 hotel": {
-    "lcpMs": 348,
+    "lcpMs": 344,
     "scriptKb": 0,
     "transferKb": 115,
     "problems": {
@@ -51,13 +34,7 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "a \"Back to hotels\" 24px",
-        "a \"+\" 30px",
-        "a \"−\" 30px",
-        "a \"Leaflet\" 14px",
-        "a \"OpenStreetMap\" 14px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
@@ -70,9 +47,7 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "a \"Back to QA Residency Vizag\" 24px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
@@ -90,7 +65,7 @@
     }
   },
   "phone-390 my-bookings": {
-    "lcpMs": 36,
+    "lcpMs": 32,
     "scriptKb": 0,
     "transferKb": 82,
     "problems": {
@@ -103,7 +78,7 @@
     }
   },
   "desktop-1280 home": {
-    "lcpMs": 200,
+    "lcpMs": 156,
     "scriptKb": 187,
     "transferKb": 429,
     "problems": {
@@ -111,23 +86,12 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "input#sp-where \"\" 30px",
-        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
-        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
-        "a \"QA Annex Vizag\" 22px",
-        "a \"QA Residency Vizag\" 22px",
-        "a \"Off an early train\" 22px",
-        "a \"Between meetings\" 22px",
-        "a \"Before a flight\" 22px",
-        "a \"One short night\" 22px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
   "desktop-1280 results": {
-    "lcpMs": 348,
+    "lcpMs": 352,
     "scriptKb": 0,
     "transferKb": 118,
     "problems": {
@@ -135,19 +99,12 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "input#sp-where \"\" 30px",
-        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
-        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
-        "a \"QA Annex Vizag\" 22px",
-        "a \"QA Residency Vizag\" 22px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
   "desktop-1280 hotel": {
-    "lcpMs": 348,
+    "lcpMs": 352,
     "scriptKb": 0,
     "transferKb": 139,
     "problems": {
@@ -155,18 +112,12 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "a \"Back to hotels\" 24px",
-        "a \"+\" 30px",
-        "a \"−\" 30px",
-        "a \"Leaflet\" 14px",
-        "a \"OpenStreetMap\" 14px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
   "desktop-1280 checkout": {
-    "lcpMs": 340,
+    "lcpMs": 364,
     "scriptKb": 0,
     "transferKb": 108,
     "problems": {
@@ -174,9 +125,7 @@
       "unnamedFields": [],
       "unnamedButtons": [],
       "h1Count": 1,
-      "smallTargets": [
-        "a \"Back to QA Residency Vizag\" 24px"
-      ],
+      "smallTargets": [],
       "lang": "en"
     }
   },
@@ -194,7 +143,7 @@
     }
   },
   "desktop-1280 my-bookings": {
-    "lcpMs": 48,
+    "lcpMs": 32,
     "scriptKb": 0,
     "transferKb": 82,
     "problems": {
