@@ -157,14 +157,14 @@ test.describe("checkout and payment (step 5)", () => {
       await page.goto(`/hotels/${mainPropertyId}?day=${date}&at=10:00&hours=3`);
       await page.getByRole("link", { name: /^Book / }).first().click();
       await expect(page.getByRole("heading", { name: "Confirm and pay" })).toBeVisible();
-      await expect(page.getByTestId("checkout-total").first()).toHaveText(/₹/);
+      await expect(page.getByTestId("checkout-total").filter({ visible: true }).first()).toHaveText(/₹/);
       await page.screenshot({ path: `${OUT}/${name}-checkout.png`, fullPage: true });
       let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
 
       await page.getByLabel("Name on photo ID").fill("Screen Guest");
       await page.getByLabel("Mobile number").fill(`7${String(Date.now()).slice(-9)}`);
-      await page.getByTestId("pay-button").first().click();
+      await page.getByTestId("pay-button").filter({ visible: true }).first().click();
       await expect(page.getByRole("heading", { name: /^Approve ₹/ })).toBeVisible();
       await page.screenshot({ path: `${OUT}/${name}-pay-waiting.png`, fullPage: true });
       await page.getByRole("button", { name: "Decline it" }).click();
