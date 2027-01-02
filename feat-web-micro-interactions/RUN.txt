@@ -1,3 +1,3 @@
 branch: feat/web-micro-interactions
-commit: 518e89b72fd4fb1f00e96a5269cc40f788f36af0
-run: https://github.com/NagaSatishArigela/ezyhotelweb/actions/runs/53300661671
+commit: 0ea36c60242b3f70e479859ca56dccc0b7cf019c
+run: https://github.com/NagaSatishArigela/ezyhotelweb/actions/runs/53301318020
