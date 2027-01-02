@@ -95,7 +95,7 @@ export function Checkout({
 
   const hotelHref = `/hotels/${property.id}${stay ? `?${new URLSearchParams({ date: stay.date, time: stay.time, hours: String(stay.hours) })}` : ""}`;
   const back = (
-    <Link href={hotelHref} className="inline-flex min-h-target items-center font-semibold text-ink underline underline-offset-4">
+    <Link href={hotelHref} className="inline-flex min-h-target-min items-center font-semibold text-ink underline underline-offset-4">
       Back to {property.name}
     </Link>
   );

@@ -17,8 +17,10 @@ import { cn } from "@/lib/utils";
 
 const field = "relative flex min-w-0 flex-1 flex-col justify-center px-[18px] py-2 max-[999px]:px-3";
 const fieldLabel = "text-[0.8125rem] font-medium text-muted";
+// 44 px tall for the tap (the design's smallest target), with 7 px taken back
+// above and below so the box looks as drawn.
 const control =
-  "-ml-1 min-h-[30px] w-full cursor-pointer truncate rounded-[4px] border-0 bg-transparent pl-1 font-semibold text-ink";
+  "-ml-1 -my-[7px] min-h-[44px] w-full cursor-pointer truncate rounded-[4px] border-0 bg-transparent pl-1 font-semibold text-ink";
 
 /**
  * Where, day, arrival and stay, as a plain GET form to /hotels so it works

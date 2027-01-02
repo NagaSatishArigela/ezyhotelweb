@@ -29,7 +29,7 @@ export function HotelPhotos({ images, name }: { images: string[]; name: string }
       </div>
       {more.length > 0 && (
         <details className="mt-2">
-          <summary className="inline-flex min-h-target cursor-pointer items-center font-semibold text-ink underline underline-offset-4">
+          <summary className="inline-flex min-h-target-min cursor-pointer items-center font-semibold text-ink underline underline-offset-4">
             See all {images.length} photos
           </summary>
           <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2">
