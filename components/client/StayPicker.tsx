@@ -15,7 +15,6 @@ import {
   type Search,
 } from "@/lib/search";
 import {
-  bookingTimeParam,
   buildRuler,
   compareLengths,
   leaveAt,
@@ -170,18 +169,10 @@ export function StayPicker({ propertyId, hotelName, roomTypes, bookingPolicy, co
     return () => clearTimeout(t);
   }, [statusText]);
 
-  // The booking page is signed-in only and checks the session on every request,
-  // so it isn't prefetched each time the guest changes the time.
+  // Checkout reads prices fresh, so it isn't prefetched each time the guest changes the time.
   const canBook = fits && quote != null;
   const bookHref = canBook
-    ? `/booking/${propertyId}?${new URLSearchParams({
-        roomTypeId: roomId,
-        bookingType: stay >= 24 ? "fullday" : "hourly",
-        date,
-        time: bookingTimeParam(arrive),
-        hours: String(stay),
-        guests: String(Math.min(2, rooms.find((r) => r.id === roomId)?.maxOccupancy ?? 2)),
-      }).toString()}`
+    ? `/checkout/${propertyId}?${new URLSearchParams({ room: roomId, date, time: arrive, hours: String(stay) }).toString()}`
     : null;
   const bookLabel = stay >= 24 ? `Book ${stayLabel(stay).toLowerCase()}` : `Book ${stayLabel(stay)}`;
 

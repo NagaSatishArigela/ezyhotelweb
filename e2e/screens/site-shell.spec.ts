@@ -138,3 +138,45 @@ test.describe("sign-in (step 4)", () => {
     });
   }
 });
+
+test.describe("checkout and payment (step 5)", () => {
+  const stateFile = process.env.LIVE_STATE_FILE ?? "";
+  test.skip(!stateFile, "LIVE_STATE_FILE is not set: run with the live server");
+  for (const [name, viewport, day] of [
+    ["desktop-1280", { width: 1280, height: 1000 }, 4],
+    ["phone-390", { width: 390, height: 1000 }, 5],
+  ] as const) {
+    test(`${name}: checkout, waiting, declined and the pass`, async ({ page, request }) => {
+      const api = process.env.LIVE_API_URL ?? "http://localhost:4000";
+      test.skip((await request.post(`${api}/guest/bookings`, { data: {} })).status() === 404, "no guest checkout on this server");
+      const { readFileSync } = await import("node:fs");
+      const { mainPropertyId } = JSON.parse(readFileSync(stateFile, "utf8")) as { mainPropertyId: string };
+      // The IST date `day` days from now.
+      const date = new Date(Date.now() + 330 * 60_000 + day * 24 * 3600_000).toISOString().slice(0, 10);
+      await page.setViewportSize(viewport);
+      await page.goto(`/hotels/${mainPropertyId}?day=${date}&at=10:00&hours=3`);
+      await page.getByRole("link", { name: /^Book / }).first().click();
+      await expect(page.getByRole("heading", { name: "Confirm and pay" })).toBeVisible();
+      await expect(page.getByTestId("checkout-total").filter({ visible: true }).first()).toHaveText(/₹/);
+      await page.screenshot({ path: `${OUT}/${name}-checkout.png`, fullPage: true });
+      let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+
+      await page.getByLabel("Name on photo ID").fill("Screen Guest");
+      await page.getByLabel("Mobile number").fill(`7${String(Date.now()).slice(-9)}`);
+      await page.getByTestId("pay-button").filter({ visible: true }).first().click();
+      await expect(page.getByRole("heading", { name: /^Approve ₹/ })).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-pay-waiting.png`, fullPage: true });
+      await page.getByRole("button", { name: "Decline it" }).click();
+      await expect(page.getByRole("heading", { name: "Your payment didn't go through" })).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-pay-failed.png`, fullPage: true });
+      await page.getByRole("button", { name: "Try UPI again" }).click();
+      await page.getByRole("button", { name: "Approve test payment" }).click();
+      await expect(page.getByRole("heading", { name: "Your room is booked" })).toBeVisible();
+      await expect(page.getByTestId("pass-card").locator("svg")).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-pass.png`, fullPage: true });
+      overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});

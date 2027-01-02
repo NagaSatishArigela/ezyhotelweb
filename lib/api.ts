@@ -374,8 +374,9 @@ export interface Booking {
   bookingRef: string;
   propertyId: string;
   roomTypeId: string;
-  ownerId: string;
-  guestId: string;
+  ownerId?: string;
+  /** Null for a website guest with no account, and for walk-ins. */
+  guestId: string | null;
   bookingType: BookingType;
   checkInAt: string;
   checkOutAt: string;
@@ -400,6 +401,11 @@ export interface Booking {
   noShowAt: string | null;
   createdAt: string;
   updatedAt: string;
+  guestName?: string | null;
+  guestPhone?: string | null;
+  blockedUntil?: string;
+  /** Guest routes only: when an unpaid booking stops holding the room. */
+  holdUntil?: string | null;
 }
 
 // POST /bookings
@@ -512,6 +518,58 @@ export const bookingsApi = {
     if (params.limit) query.set("limit", String(params.limit));
     const qs = query.toString();
     return request(`/me/bookings${qs ? `?${qs}` : ""}`, { method: "GET" }, accessToken);
+  },
+};
+
+// ── Guest checkout with no account (POST /guest/bookings …) ────────────────
+
+/** POST /guest/bookings: the lead guest's name and mobile are required. */
+export interface CreateGuestBookingDto extends Omit<CreateBookingDto, "bookingType" | "guestName" | "guestPhone"> {
+  guestName: string;
+  guestPhone: string;
+}
+
+export interface GuestBookingCreated {
+  /** The private token for this one booking. Shown once. */
+  accessToken: string;
+  booking: Booking;
+}
+
+/** The private booking token goes in this header, never in a URL. */
+const BOOKING_TOKEN_HEADER = "X-Booking-Token";
+
+export const guestBookingsApi = {
+  /** The same idempotency key for a retried or double-tapped Pay gets the same booking back. */
+  create(dto: CreateGuestBookingDto, idempotencyKey: string): Promise<GuestBookingCreated> {
+    return request("/guest/bookings", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      headers: { "Idempotency-Key": idempotencyKey },
+    });
+  },
+
+  get(bookingId: string, token: string, signal?: AbortSignal): Promise<Booking> {
+    return request(`/guest/bookings/${bookingId}`, { method: "GET", headers: { [BOOKING_TOKEN_HEADER]: token }, signal });
+  },
+
+  createPaymentOrder(bookingId: string, token: string): Promise<PaymentOrder> {
+    return request(`/guest/bookings/${bookingId}/payment/order`, { method: "POST", headers: { [BOOKING_TOKEN_HEADER]: token } });
+  },
+
+  simulatePayment(bookingId: string, token: string, orderId: string): Promise<SandboxCheckoutResult> {
+    return request(`/guest/bookings/${bookingId}/payment/simulate`, {
+      method: "POST",
+      body: JSON.stringify({ orderId }),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
+  },
+
+  verifyPayment(bookingId: string, token: string, dto: VerifyPaymentDto): Promise<Booking> {
+    return request(`/guest/bookings/${bookingId}/payment/verify`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
   },
 };
 

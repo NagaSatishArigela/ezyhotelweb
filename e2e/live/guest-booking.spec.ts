@@ -118,25 +118,26 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
   // Signing in from a link must leave the guest signed in on arrival.
   expect(await page.evaluate(() => localStorage.getItem("pph_auth"))).not.toBeNull();
   await page.getByRole("link", { name: /^Book / }).first().click();
-  await page.waitForURL(`**/booking/${propertyId}?**`);
-  await expect(page.getByText(rupees(quote.totalPaise)).first())
-    .toBeVisible()
+  await page.waitForURL(`**/checkout/${propertyId}?**`);
+  await expect(page.getByTestId("checkout-total").filter({ visible: true }).first())
+    .toHaveText(rupees(quote.totalPaise))
     .catch(async (error) => {
-      console.log("Booking page", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 2000));
+      console.log("Checkout page", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 2000));
       throw error;
     });
-  await page.getByPlaceholder("As per ID proof").fill("Demo Guest");
-  await page.getByPlaceholder("+91 XXXXX XXXXX").fill("9876543210");
-  await page.getByRole("button", { name: "Proceed to Pay" }).click();
+  await expect(page.getByText("You're logged in, so this booking goes in My bookings.")).toBeVisible();
+  await page.getByLabel("Name on photo ID").fill("Demo Guest");
+  await page.getByLabel("Mobile number").fill("9876543210");
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
 
-  await page.waitForURL("**/payment?bookingId=*");
-  const bookingId = new URL(page.url()).searchParams.get("bookingId")!;
-  await page.getByRole("button", { name: /^Pay ₹/ }).click();
-  await page.waitForURL(`**/booking-confirm/${bookingId}`);
+  await page.waitForURL("**/pay/*");
+  const bookingId = new URL(page.url()).pathname.split("/").pop()!;
+  await page.getByRole("button", { name: "Approve test payment" }).click();
+  await page.waitForURL(`**/pass/${bookingId}`);
 
   // Check-in is done by the hotel scanning this QR; the guest has no check-in button.
-  await expect(page.getByTestId("desk-qr")).toBeVisible();
-  await expect(page.getByTestId("desk-qr").locator("svg")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your room is booked" })).toBeVisible();
+  await expect(page.getByTestId("pass-card").locator("svg")).toBeVisible();
   await expect(page.getByRole("button", { name: /check.?in/i })).toHaveCount(0);
 
   // The booking starts at 7:30 PM IST on the chosen day, whatever the browser's time zone.
@@ -198,4 +199,83 @@ test("a new guest signs up with a mobile number, a code and a name", async ({ pa
   expect(saved.user.email).toBe("");
   const session = await (await page.request.get("/api/session")).json();
   expect(session.valid).toBe(true);
+});
+
+test("a guest with no account books, gets declined, loses touch with the bank, then pays once", async ({ page, request }) => {
+  const probe = await request.post(`${API}/guest/bookings`, { data: {} });
+  test.skip(probe.status() === 404, "this server has no POST /guest/bookings yet");
+  const { mainPropertyId: propertyId } = JSON.parse(readFileSync(STATE_FILE, "utf8")) as { mainPropertyId: string };
+  const date = istDay(2);
+
+  await page.goto(`/hotels/${propertyId}?day=${date}&at=12:00&hours=3`);
+  await page.getByRole("link", { name: /^Book / }).first().click();
+  await page.waitForURL(`**/checkout/${propertyId}?**`);
+  await expect(page.getByText("No account needed.")).toBeVisible();
+  const total = (await page.getByTestId("checkout-total").filter({ visible: true }).first().textContent())!.trim();
+
+  // The form says what's missing and keeps the guest on the page.
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
+  await expect(page.getByText("Enter the name on your photo ID.")).toBeVisible();
+
+  await page.getByLabel("Name on photo ID").fill("Walk Up Guest");
+  await page.getByLabel("Mobile number").fill("98480 12345");
+
+  // A double tap books once.
+  const created: string[] = [];
+  page.on("response", async (res) => {
+    if (res.url().endsWith("/guest/bookings") && res.request().method() === "POST" && res.ok()) {
+      created.push(((await res.json()) as { booking: { id: string } }).booking.id);
+    }
+  });
+  await page.getByTestId("pay-button").filter({ visible: true }).first().dblclick();
+  await page.waitForURL("**/pay/*");
+  const bookingId = new URL(page.url()).pathname.split("/").pop()!;
+  expect(new Set(created)).toEqual(new Set([bookingId]));
+
+  // Waiting: the amount, and when the hold ends.
+  await expect(page.getByRole("heading", { name: `Approve ${total} in your UPI app` })).toBeVisible();
+  await expect(page.getByText(/^Held until /)).toBeVisible();
+
+  // Declined by the bank: the room is still held and they can try again.
+  await page.getByRole("button", { name: "Decline it" }).click();
+  await expect(page.getByRole("heading", { name: "Your payment didn't go through" })).toBeVisible();
+  await page.getByRole("button", { name: "Try UPI again" }).click();
+  await expect(page.getByRole("heading", { name: `Approve ${total} in your UPI app` })).toBeVisible();
+
+  // No answer from the bank: don't pay again, check instead.
+  await page.route("**/payment/verify", (route) => route.abort("connectionreset"));
+  await page.getByRole("button", { name: "Approve test payment" }).click();
+  await expect(page.getByRole("heading", { name: "We're checking with your bank" })).toBeVisible();
+  await page.unroute("**/payment/verify");
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByRole("heading", { name: `Approve ${total} in your UPI app` })).toBeVisible();
+
+  await page.getByRole("button", { name: "Approve test payment" }).click();
+  await page.waitForURL(`**/pass/${bookingId}`);
+  await expect(page.getByRole("heading", { name: "Your room is booked" })).toBeVisible();
+  await expect(page.getByTestId("pass-card").locator("svg")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Booking again?" })).toBeVisible();
+
+  // The server: paid, no account, the 10-digit number; the token opens only this booking.
+  const token = await page.evaluate((id) => JSON.parse(localStorage.getItem("ezy_guest_bookings")!)[id].token as string, bookingId);
+  const booking = await (await request.get(`${API}/guest/bookings/${bookingId}`, { headers: { "X-Booking-Token": token } })).json();
+  expect(booking).toMatchObject({ status: "confirmed", guestId: null, guestName: "Walk Up Guest", guestPhone: "9848012345" });
+  expect(rupees(booking.totalAmountPaise)).toBe(total);
+  expect((await request.get(`${API}/guest/bookings/${bookingId}`, { headers: { "X-Booking-Token": "x".repeat(43) } })).status()).toBe(404);
+  expect((await request.get(`${API}/guest/bookings/${bookingId}`)).status()).toBe(404);
+
+  // The same Idempotency-Key twice books once on the server too.
+  const body = {
+    propertyId,
+    roomTypeId: booking.roomTypeId,
+    checkInAt: new Date(`${istDay(3)}T12:00:00+05:30`).toISOString(),
+    durationHours: booking.durationHours,
+    guestCount: 1,
+    guestName: "Retry Guest",
+    guestPhone: "9848012346",
+  };
+  const key = `e2e-${Date.now()}-retry-key`;
+  const first = await (await request.post(`${API}/guest/bookings`, { data: body, headers: { "Idempotency-Key": key } })).json();
+  const second = await (await request.post(`${API}/guest/bookings`, { data: body, headers: { "Idempotency-Key": key } })).json();
+  expect(second.booking.id).toBe(first.booking.id);
 });
