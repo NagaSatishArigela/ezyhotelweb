@@ -53,6 +53,10 @@ const FAQ = [
     q: "What if I cancel?",
     a: "For stays under 24 hours, cancel at least 2 hours before you arrive for a full refund. For 24 hours or more, cancel at least 24 hours before for a full refund, or get half back after that.",
   },
+  {
+    q: "What if I have no signal when I arrive?",
+    a: "Open your booking pass once while you're online. It's saved on your phone and opens without internet, so you can show its code at the front desk.",
+  },
 ] as const;
 
 const section = "mx-auto w-full max-w-page px-8 max-[640px]:px-5";

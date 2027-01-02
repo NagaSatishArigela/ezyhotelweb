@@ -355,3 +355,51 @@ test("a guest with no account adds an hour, cancels for the server's refund, and
   await expect(fresh.getByText(cancelled.bookingRef)).toBeVisible({ timeout: 15_000 });
   await other.close();
 });
+
+test("the pass opens in flight mode after one visit", async ({ page, context }) => {
+  const probe = await page.request.post(`${API}/guest/bookings`, { data: {} });
+  test.skip(probe.status() === 404, "this server has no POST /guest/bookings yet");
+  const { mainPropertyId: propertyId } = JSON.parse(readFileSync(STATE_FILE, "utf8")) as { mainPropertyId: string };
+
+  await page.goto(`/hotels/${propertyId}?day=${istDay(6)}&at=09:00&hours=3`);
+  await page.getByRole("link", { name: /^Book / }).first().click();
+  await page.getByLabel("Name on photo ID").fill("Offline Guest");
+  await page.getByLabel("Mobile number").fill(`6${String(Date.now()).slice(-9)}`);
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
+  await page.waitForURL("**/pay/*");
+  const bookingId = new URL(page.url()).pathname.split("/").pop()!;
+  await page.getByRole("button", { name: "Approve test payment" }).click();
+  await page.waitForURL(`**/pass/${bookingId}`);
+  const ref = (await page.getByTestId("pass-ref").textContent())!.trim();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+
+  // The service worker takes over, then the pass is opened once more while online.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.getByTestId("pass-ref")).toHaveText(ref);
+  expect(await page.evaluate(() => navigator.serviceWorker.controller != null)).toBe(true);
+
+  // Flight mode: the pass, its code and the booking reference still open.
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByText("You're offline.")).toBeVisible();
+    await expect(page.getByTestId("pass-ref")).toHaveText(ref);
+    await expect(page.getByTestId("pass-card").locator("svg")).toBeVisible();
+    await expect(page.getByText("Connect to the internet to add time or cancel.")).toBeVisible();
+
+    // The offline page lists the saved pass (the service worker shows it for pages it hasn't kept).
+    await page.goto("/offline");
+    await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+    await expect(page.getByText(ref)).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+
+  // The app can be installed: a manifest with icons.
+  const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.some((i: { sizes: string }) => i.sizes === "512x512")).toBe(true);
+});
