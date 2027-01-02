@@ -70,7 +70,15 @@ async function audit(page: Page): Promise<Problems> {
     // Buttons, fields and stand-alone links (not links inside a sentence).
     const smallTargets = Array.from(document.querySelectorAll("button, input:not([type=hidden]):not([type=radio]):not([type=checkbox]), select, a[href]"))
       .filter(visible)
+      // The map's own zoom buttons and credits are the map library's.
+      .filter((el) => !el.closest(".leaflet-container"))
       .filter((el) => {
+        // A stretched link (its ::after covers the card) is as big as the card.
+        const after = getComputedStyle(el, "::after");
+        if (after.position === "absolute" && after.content !== "none" && after.content !== "normal") return false;
+        // A field inside its label cell: the whole cell takes the tap.
+        const cell = el.closest("label");
+        if (cell && cell.getBoundingClientRect().height >= 43.5) return false;
         if (el.tagName === "A") {
           const parent = el.parentElement;
           const inSentence = parent && ["P", "LI", "DD", "SPAN", "B"].includes(parent.tagName) && (parent.textContent ?? "").trim().length > (el.textContent ?? "").trim().length + 3;
