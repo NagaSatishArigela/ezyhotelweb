@@ -100,6 +100,35 @@ test.describe("home and results (step 2)", () => {
   }
 });
 
+test.describe("wide screens", () => {
+  for (const width of [1440, 1920, 2560]) {
+    test(`wide-${width}: home, results and hotel page fill the screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1100 });
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "A good room, for just the hours you need" })).toBeVisible();
+      // The hero photo runs edge to edge.
+      const hero = await page.locator("section[aria-labelledby=home-title] > div").first().boundingBox();
+      expect(hero?.width).toBeGreaterThanOrEqual(width - 20);
+      // The page grid grows with the screen instead of staying a laptop-width column.
+      const search = await page.getByRole("search").boundingBox();
+      expect(search!.width).toBeGreaterThan(width >= 1536 ? 1250 : 1000);
+      await page.screenshot({ path: `${OUT}/wide-${width}-home.png`, fullPage: true });
+      await page.getByRole("button", { name: "Find rooms" }).click();
+      await expect(page).toHaveURL(/\/hotels\?/);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hotels");
+      await page.screenshot({ path: `${OUT}/wide-${width}-results.png`, fullPage: true });
+      const card = page.locator("main article h3 a").first();
+      if (await card.count()) {
+        await card.click();
+        await expect(page.getByRole("heading", { name: "When are you staying?" })).toBeVisible();
+        await page.screenshot({ path: `${OUT}/wide-${width}-hotel.png`, fullPage: true });
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 test.describe("hotel page (step 3)", () => {
   const stateFile = process.env.LIVE_STATE_FILE ?? "";
   test.skip(!stateFile, "LIVE_STATE_FILE is not set: run with the live server");

@@ -47,7 +47,7 @@ export default async function HotelsPage({ searchParams }: HotelsPageProps) {
     checkInInstant(search.date, search.time).getTime() - now.getTime() < NO_REFUND_WITHIN_HOURS * 3_600_000;
 
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-8 max-[640px]:px-5 max-[640px]:pt-5">
+    <main className="mx-auto w-full max-w-page px-page pt-8 max-[640px]:pt-5">
       <h1 id="results-title" className="text-[2.125rem] leading-tight font-extrabold tracking-[-0.025em] text-ink max-[640px]:text-[1.75rem]">
         {search.q ? `Hotels for “${place}”` : `Hotels in ${place}`}
       </h1>
@@ -58,7 +58,7 @@ export default async function HotelsPage({ searchParams }: HotelsPageProps) {
       )}
       {startsSoon && !failed && cards.length > 0 && (
         <p className="mt-1 text-sm text-muted">
-          These stays start within {NO_REFUND_WITHIN_HOURS} hours, so they can&apos;t be cancelled for a refund.
+          {`These stays start within ${NO_REFUND_WITHIN_HOURS} hours, so they can't be cancelled for a refund.`}
         </p>
       )}
 
@@ -102,7 +102,7 @@ export default async function HotelsPage({ searchParams }: HotelsPageProps) {
           )}
         </div>
       ) : (
-        <ul className="mt-6 grid grid-cols-4 gap-x-6 gap-y-8 max-[1199px]:grid-cols-3 max-[999px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-y-5">
+        <ul className="mt-8 grid grid-cols-4 gap-x-6 gap-y-10 max-[1199px]:grid-cols-3 max-[999px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-y-5 min-[2200px]:grid-cols-5 min-[1536px]:gap-x-8">
           {cards.map((card, i) => (
             <li key={card.id} className="max-[640px]:border-b max-[640px]:border-line max-[640px]:pb-5">
               <HotelCard

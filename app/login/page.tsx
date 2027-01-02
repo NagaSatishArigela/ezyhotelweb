@@ -390,7 +390,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-10 pb-16 max-[640px]:px-5 max-[640px]:pt-6">
+    <main className="mx-auto w-full max-w-page px-page pt-10 pb-16 max-[640px]:pt-6">
       <div className="grid grid-cols-[minmax(0,420px)_minmax(0,1fr)] items-start gap-16 max-[999px]:grid-cols-1">
         <Suspense>
           <LoginForm />

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 // Draft wording: the business still has to approve the final text.
 export default function AccessibilityPage() {
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-10 max-[640px]:px-5">
+    <main className="mx-auto w-full max-w-page px-page pt-10">
       <h1 className="text-[2.125rem] leading-tight font-extrabold tracking-[-0.025em] text-ink">Accessibility</h1>
       <div className="mt-6 max-w-[65ch] space-y-4 text-ink">
         <p>

@@ -17,8 +17,16 @@ export async function proxy(req: NextRequest) {
   // All other protected routes — any authenticated guest user
   const loginUrl = new URL("/login", req.url);
   loginUrl.searchParams.set("redirect", req.nextUrl.pathname + req.nextUrl.search);
-  if (!token) return NextResponse.redirect(loginUrl);
+  // An expired access cookie with a live refresh cookie is still a session: the page
+  // refreshes it on load, so only send the guest to log in when neither is there.
+  const hasRefresh = Boolean(req.cookies.get("pph_refresh")?.value);
+  if (!token) return hasRefresh ? NextResponse.next() : NextResponse.redirect(loginUrl);
   const valid = await verifyAccessToken(token);
+  if (!valid && hasRefresh) {
+    const res = NextResponse.next();
+    res.cookies.delete("pph_session");
+    return res;
+  }
   if (!valid) {
     const res = NextResponse.redirect(loginUrl);
     res.cookies.delete("pph_session");

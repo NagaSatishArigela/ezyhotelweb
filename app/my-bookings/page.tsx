@@ -125,7 +125,7 @@ export default function MyBookingsPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-10 pb-16 max-[640px]:px-5 max-[640px]:pt-6">
+    <main className="mx-auto w-full max-w-page px-page pt-10 pb-16 max-[640px]:pt-6">
       <h1 className={h1}>My bookings</h1>
       {!bookings ? (
         <p className="mt-4 text-muted">Loading your bookings…</p>

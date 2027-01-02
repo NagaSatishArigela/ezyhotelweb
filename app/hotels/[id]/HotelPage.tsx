@@ -122,7 +122,7 @@ export function HotelPage({
   );
 
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-6 pb-16 max-[640px]:px-5">
+    <main className="mx-auto w-full max-w-page px-page pt-6 pb-16">
       <Link
         href={`/hotels?${searchQuery(search)}`}
         className="inline-flex min-h-target-min items-center font-semibold text-ink underline underline-offset-4"

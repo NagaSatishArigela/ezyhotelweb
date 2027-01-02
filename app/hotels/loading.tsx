@@ -1,7 +1,7 @@
 /** Shown while the server reads hotels and their free times. */
 export default function HotelsLoading() {
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-8 max-[640px]:px-5" aria-busy="true">
+    <main className="mx-auto w-full max-w-page px-page pt-8" aria-busy="true">
       <p role="status" className="sr-only">
         Finding hotels
       </p>

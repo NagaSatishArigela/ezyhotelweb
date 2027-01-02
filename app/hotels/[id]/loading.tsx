@@ -1,6 +1,6 @@
 export default function HotelDetailLoading() {
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-6 pb-16 max-[640px]:px-5" aria-busy="true">
+    <main className="mx-auto w-full max-w-page px-page pt-6 pb-16" aria-busy="true">
       <p className="sr-only" role="status">
         Loading the hotel
       </p>

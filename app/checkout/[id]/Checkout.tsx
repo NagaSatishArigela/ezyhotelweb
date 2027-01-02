@@ -56,7 +56,16 @@ export function Checkout({
   const router = useRouter();
   const user = useAppSelector(selectUser);
   const accessToken = useAppSelector(selectAccessToken);
-  const signedIn = user != null;
+  // A user kept from an earlier visit is only signed in once the session gives a live token.
+  // Until then the page waits a moment, then books without an account if no token comes.
+  const [restoreGaveUp, setRestoreGaveUp] = useState(false);
+  const restoring = user != null && !accessToken && !restoreGaveUp;
+  const signedIn = user != null && accessToken != null;
+  useEffect(() => {
+    if (!user || accessToken) return;
+    const id = window.setTimeout(() => setRestoreGaveUp(true), 6000);
+    return () => window.clearTimeout(id);
+  }, [user, accessToken]);
 
   // Null until the guest types: a signed-in guest's own name and number show first.
   const [nameTyped, setName] = useState<string | null>(null);
@@ -102,7 +111,7 @@ export function Checkout({
 
   if (!room || !stay || !checkIn || !leave) {
     return (
-      <main className="mx-auto w-full max-w-page px-8 pt-8 pb-16 max-[640px]:px-5">
+      <main className="mx-auto w-full max-w-page px-page pt-8 pb-16">
         {back}
         <h1 className={cn(h1, "mt-4")}>Pick a time first</h1>
         <p className="mt-2 max-w-prose text-ink">
@@ -116,7 +125,7 @@ export function Checkout({
   const when = `${whenLabel(checkIn)} to ${whenLabel(leave, istDate(checkIn))}`;
   const couples = property.couplesWelcome !== false;
   const maxGuests = Math.max(1, room.maxOccupancy ?? 2);
-  const canPay = quoteState === "ok" && quote != null && !started;
+  const canPay = quoteState === "ok" && quote != null && !started && !restoring;
   const payLabel = quote ? `Pay ${rupees(quote.totalPaise)} by ${method === "upi" ? "UPI" : "card"}` : "Pay";
   const photo = property.photos.find((p) => p.isPrimary)?.url ?? property.photos[0]?.url ?? property.primaryImageUrl ?? null;
 
@@ -211,7 +220,7 @@ export function Checkout({
   );
 
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-6 pb-16 max-[640px]:px-5 max-[999px]:pb-0">
+    <main className="mx-auto w-full max-w-page px-page pt-6 pb-16 max-[999px]:pb-0">
       {back}
       <h1 className={cn(h1, "mt-2")}>Confirm and pay</h1>
 
@@ -231,7 +240,9 @@ export function Checkout({
             <h2 id="who-title" className={h2}>
               Who&apos;s staying?
             </h2>
-            {signedIn ? (
+            {restoring ? (
+              <p className="mt-1 text-muted" role="status">Checking your login…</p>
+            ) : signedIn ? (
               <p className="mt-1 text-ink">You&apos;re logged in, so this booking goes in My bookings.</p>
             ) : (
               <p className="mt-1 text-ink">

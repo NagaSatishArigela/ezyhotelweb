@@ -44,7 +44,7 @@ function SavedOnly({ saved }: { saved: SavedPass }) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto w-full max-w-page px-8 pt-8 pb-16 max-[640px]:px-5 max-[640px]:pt-6">{children}</main>;
+  return <main className="mx-auto w-full max-w-page px-page pt-8 pb-16 max-[640px]:pt-6">{children}</main>;
 }
 
 function NotHere() {
@@ -228,10 +228,14 @@ function PassBody({
   );
 
   const paid = booking.paymentStatus === "paid" || ["confirmed", "checked_in", "completed"].includes(booking.status);
+  const refunding =
+    (booking.refundAmountPaise != null && booking.refundAmountPaise > 0) ||
+    booking.paymentStatus === "refunded";
+  const moneyTitle = refunding ? "Refund" : paid ? "Paid" : "Not paid";
   const money = (
     <section aria-labelledby="paid-title" className="border-t border-line pt-5">
       <h2 id="paid-title" className="text-lg font-extrabold text-ink">
-        {paid ? "Paid" : "Not paid"}
+        {moneyTitle}
       </h2>
       <p className="mt-1 flex justify-between text-muted">
         <span>{stayLabel(booking.durationHours)}, GST included</span>

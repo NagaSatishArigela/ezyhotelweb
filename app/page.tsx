@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -59,8 +60,8 @@ const FAQ = [
   },
 ] as const;
 
-const section = "mx-auto w-full max-w-page px-8 max-[640px]:px-5";
-const h2 = "text-[2.125rem] leading-tight font-extrabold tracking-[-0.025em] text-ink max-[640px]:text-[1.6rem]";
+const section = "mx-auto w-full max-w-page px-page";
+const h2 = "text-[clamp(1.6rem,1.15rem+1.1vw,2.5rem)] leading-tight font-bold tracking-[-0.025em] text-ink";
 
 interface HomeProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -74,7 +75,8 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const search = parseSearch({ hours: String(todayHours), mode: todayHours >= 24 ? "day" : undefined }, now);
   const place = searchPlace(search);
   const { cards, failed } = await loadSearchResults(search, 24);
-  const shown = cards.slice(0, 6);
+  // Six cards on laptops, eight in four columns on desktop monitors, ten in five on ultra-wide.
+  const shown = cards.slice(0, 10);
   const freeCount = cards.filter((c) => c.free).length;
   const priced = cards.filter((c) => c.pricePaise != null);
   const cheapest = priced.length ? Math.min(...priced.map((c) => c.pricePaise!)) : null;
@@ -90,40 +92,41 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
   return (
     <main>
-      {/* Hero and search */}
-      <section className={section} aria-labelledby="home-title">
-        <div className="relative overflow-hidden rounded-xl bg-ink">
+      {/* Hero and search: the photo runs edge to edge; text and search sit on the page grid. */}
+      <section aria-labelledby="home-title">
+        <div className="relative isolate overflow-hidden bg-ink">
           <Image
             src="/images/home/hero.jpg"
             alt=""
             fill
             priority
-            sizes="(max-width: 1280px) 100vw, 1216px"
-            className="object-cover"
+            sizes="100vw"
+            className="-z-10 object-cover"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(15,23,42,0.86),rgba(15,23,42,0.35)_70%)] max-[999px]:bg-[linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.86)_52%)]" />
-          <div className="relative px-14 pt-52 pb-28 max-[999px]:px-6 max-[999px]:pt-40 max-[640px]:px-5 max-[640px]:pt-28 max-[640px]:pb-24">
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(15,23,42,0.88),rgba(15,23,42,0.55)_45%,rgba(15,23,42,0.15))] max-[999px]:bg-[linear-gradient(rgba(15,23,42,0.3),rgba(15,23,42,0.86)_55%)]" />
+          <div className={section + " pt-[clamp(7rem,12vw,13rem)] pb-[clamp(7.5rem,10vw,11rem)]"}>
             <h1
               id="home-title"
-              className="max-w-[640px] text-[3.75rem] leading-[1.05] font-extrabold tracking-[-0.035em] text-paper max-[999px]:text-[2.75rem] max-[640px]:text-[2.125rem]"
+              className="max-w-[15ch] text-[clamp(2.125rem,1.1rem+3.4vw,4.5rem)] leading-[1.04] font-bold tracking-[-0.035em] text-paper"
             >
               A good room, for just the hours you need
             </h1>
             {cheapest != null && (
-              <p className="mt-3 text-lg text-paper">
+              <p className="mt-4 text-[clamp(1.0625rem,0.95rem+0.4vw,1.375rem)] text-paper/90">
                 From {rupees(cheapest)} {forStay(todayHours)} in {place}
               </p>
             )}
           </div>
         </div>
-        <SearchPanel
-          search={search}
-          nowIso={now.toISOString()}
-          headingId="home-title"
-          className="relative z-10 mx-8 -mt-[72px] max-[640px]:mx-2"
-        />
+        <div className={section}>
+          <SearchPanel
+            search={search}
+            nowIso={now.toISOString()}
+            headingId="home-title"
+            className="relative z-10 -mt-[72px] shadow-3 max-[640px]:-mx-3"
+          />
 
-        <ul className="mt-9 grid grid-cols-3 gap-6 max-[999px]:grid-cols-1 max-[999px]:gap-4">
+        <ul className="mt-10 grid grid-cols-3 gap-8 max-[999px]:grid-cols-1 max-[999px]:gap-4">
           <li className="flex gap-3">
             <IdCard aria-hidden="true" className="mt-0.5 size-5 flex-none text-action" />
             <p>
@@ -146,6 +149,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             </p>
           </li>
         </ul>
+        </div>
       </section>
 
       {/* Hotels for today */}
@@ -184,9 +188,12 @@ export default async function HomePage({ searchParams }: HomeProps) {
           <p className="mt-6 rounded-lg bg-tint p-4 text-ink">No hotels are listed in {place} yet.</p>
         ) : (
           <>
-            <ul className="mt-6 grid grid-cols-3 gap-x-6 gap-y-8 max-[999px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-y-5">
+            <ul className="mt-8 grid grid-cols-3 gap-x-6 gap-y-10 max-[999px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-y-5 min-[1536px]:grid-cols-4 min-[1536px]:gap-x-8 min-[2200px]:grid-cols-5">
               {shown.map((card, i) => (
-                <li key={card.id} className="max-[640px]:border-b max-[640px]:border-line max-[640px]:pb-5">
+                <li
+                  key={card.id}
+                  className={cn("max-[640px]:border-b max-[640px]:border-line max-[640px]:pb-5", i >= 6 && "max-[1535px]:hidden", i >= 8 && "max-[2199px]:hidden")}
+                >
                   <HotelCard
                     card={card}
                     priority={i === 0}
