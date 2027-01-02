@@ -197,6 +197,7 @@ jobs:
         env:
           CI: 'true'
           E2E_BASE_URL: http://localhost:3001
+          LIVE_STATE_FILE: ${{ runner.temp }}/live-state.json
         run: npx playwright test e2e/screens --retries=0 --reporter=line
 
       - name: Upload the screenshots

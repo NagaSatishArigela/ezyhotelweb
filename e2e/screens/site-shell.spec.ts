@@ -97,3 +97,22 @@ test.describe("home and results (step 2)", () => {
     });
   }
 });
+
+test.describe("hotel page (step 3)", () => {
+  const stateFile = process.env.LIVE_STATE_FILE ?? "";
+  test.skip(!stateFile, "LIVE_STATE_FILE is not set: run with the live server");
+  for (const [name, viewport] of [["desktop-1280", { width: 1280, height: 1000 }], ["phone-390", { width: 390, height: 1000 }]] as const) {
+    test(`${name}: hotel page shows server times and price`, async ({ page }) => {
+      const { readFileSync } = await import("node:fs");
+      const { mainPropertyId } = JSON.parse(readFileSync(stateFile, "utf8")) as { mainPropertyId: string };
+      await page.setViewportSize(viewport);
+      await page.goto(`/hotels/${mainPropertyId}?hours=3`);
+      await expect(page.getByRole("heading", { name: "When are you staying?" })).toBeVisible();
+      await expect(page.getByLabel("Arrive", { exact: true }).locator("option").first()).not.toHaveText("Checking…");
+      await expect(page.getByRole("link", { name: /^Book / }).first()).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-hotel.png`, fullPage: true });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
