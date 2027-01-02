@@ -15,7 +15,9 @@ export interface User {
   id: number;
   name: string;
   username: string;
+  /** Empty for a guest who signed up with a mobile number only. */
   email: string;
+  phone?: string;
 }
 
 export interface HotelCardViewModel {

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { PORTAL_URL } from "@/lib/portal";
+import { formatPhone } from "@/lib/phone";
 import {
   User,
   Mail,
@@ -56,12 +57,12 @@ export default function ProfilePage() {
 
           <div className="flex items-center gap-3 text-sm text-gray-700">
             <Mail className="w-4 h-4 text-orange-500 shrink-0" />
-            <span>{user.email}</span>
+            <span>{user.email || "No email added"}</span>
           </div>
 
           <div className="flex items-center gap-3 text-sm text-gray-700">
             <Phone className="w-4 h-4 text-orange-500 shrink-0" />
-            <span className="text-gray-400 italic">Registered via phone OTP</span>
+            <span>{user.phone ? formatPhone(user.phone) : "Signed in with a code"}</span>
           </div>
 
           <div className="flex items-center gap-3 text-sm">

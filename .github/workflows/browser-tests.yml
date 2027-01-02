@@ -96,6 +96,8 @@ jobs:
           web_secret=$(gen 32); echo "::add-mask::$web_secret"; echo "WEB_JWT_SECRET=$web_secret" >> "$GITHUB_ENV"
           cat > server/.env <<ENV
           NODE_ENV=test
+          # Test server only: send-otp returns the code, as no SMS is sent here.
+          OTP_EXPOSE_IN_RESPONSE=true
           PORT=4000
           DATABASE_URL=postgresql://postgres:password@localhost:5432/ezyhotels_e2e
           REDIS_URL=redis://localhost:6379

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { todayIst } from "../../lib/checkin";
 import { rupees } from "../../lib/stay-price";
@@ -47,11 +47,34 @@ async function serverArrivals(request: APIRequestContext, propertyId: string, ro
   return values;
 }
 
-async function signInTo(page: import("@playwright/test").Page, path: string) {
+/** The seeded demo guest's mobile number (ezyhotelserver prisma/seed-demo-guest.ts). */
+const GUEST_PHONE = "9876500001";
+
+/**
+ * Signs in with a mobile number and a code, as guests do. The test server
+ * returns the code (OTP_EXPOSE_IN_RESPONSE) and the page shows it, so no SMS
+ * is needed. A number can ask for a new code every 30 seconds.
+ */
+async function signInTo(page: Page, path: string, phone = GUEST_PHONE) {
   await page.goto(`/login?redirect=${encodeURIComponent(path)}`);
-  await page.getByPlaceholder("Email address").fill(GUEST.email);
-  await page.getByPlaceholder("Password").fill(GUEST.password);
-  await page.getByRole("button", { name: "Sign In" }).click();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.getByLabel("Mobile number").fill(phone);
+    await page.getByRole("button", { name: "Send code" }).click();
+    const sent = await page
+      .getByRole("heading", { name: "Enter the code" })
+      .waitFor({ timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (sent) break;
+    // A retry within 30 seconds of the last code is refused: wait it out once.
+    await page.waitForTimeout(31_000);
+  }
+  const code = (await page.getByTestId("staging-code").locator("b").textContent())!.trim();
+  await page.getByLabel("6-digit code").fill(code);
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+async function landOn(page: Page, path: string) {
   await page.waitForURL((url) => url.pathname === path.split("?")[0], { timeout: 20_000 }).catch(async (error) => {
     console.log("Still on", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 1500));
     throw error;
@@ -63,7 +86,9 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
   const date = istDay(1);
   const roomTypeId = await firstRoom(request, propertyId);
 
-  await signInTo(page, `/hotels/${propertyId}?day=${date}&at=19:30&hours=3`);
+  const hotelPath = `/hotels/${propertyId}?day=${date}&at=19:30&hours=3`;
+  await signInTo(page, hotelPath);
+  await landOn(page, hotelPath);
 
   // Every Arrive choice is a start time the server listed, on the hour or half hour.
   const expected = await serverArrivals(request, propertyId, roomTypeId, date, istDay(2));
@@ -152,4 +177,25 @@ test("guest sees the hotel's festival price for the chosen date", async ({ page,
   } finally {
     await request.delete(`${rulesUrl}/${ruleId}`, { headers: owner });
   }
+});
+
+test("a new guest signs up with a mobile number, a code and a name", async ({ page, request }) => {
+  // The guest sign-up route is newer than some servers this runs against.
+  const probe = await request.post(`${API}/auth/register-guest`, { data: {} });
+  test.skip(probe.status() === 404, "this server has no POST /auth/register-guest yet");
+
+  // A number no test has used, so the server treats it as new.
+  const phone = `9${String(Date.now()).slice(-9)}`;
+  await signInTo(page, "/hotels", phone);
+  await expect(page.getByRole("heading", { name: "What's your name?" })).toBeVisible();
+  await page.getByLabel("Name on photo ID").fill("New Test Guest");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await landOn(page, "/hotels");
+
+  // Signed in on arrival, with the name they gave and no email.
+  const saved = JSON.parse((await page.evaluate(() => localStorage.getItem("pph_auth")))!);
+  expect(saved.user.name).toBe("New Test Guest");
+  expect(saved.user.email).toBe("");
+  const session = await (await page.request.get("/api/session")).json();
+  expect(session.valid).toBe(true);
 });
