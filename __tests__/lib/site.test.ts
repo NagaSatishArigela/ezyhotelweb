@@ -33,6 +33,9 @@ describe("currentSection", () => {
 
   it("marks My bookings", () => {
     expect(currentSection("/my-bookings")).toBe("my-bookings");
+    // A booking's pass and payment are part of My bookings, as in the pass design.
+    expect(currentSection("/pass/0b1c")).toBe("my-bookings");
+    expect(currentSection("/pay/0b1c")).toBe("my-bookings");
   });
 
   it("marks nothing elsewhere", () => {

@@ -58,6 +58,8 @@ export function currentSection(pathname: string | null): "hotels" | "my-bookings
   if (!pathname) return null;
   if (pathname === ROUTES.hotels || pathname.startsWith(`${ROUTES.hotels}/`)) return "hotels";
   if (pathname === ROUTES.myBookings || pathname.startsWith(`${ROUTES.myBookings}/`)) return "my-bookings";
+  // A booking's pass and payment belong under My bookings.
+  if (pathname.startsWith("/pass/") || pathname.startsWith("/pay/")) return "my-bookings";
   return null;
 }
 
