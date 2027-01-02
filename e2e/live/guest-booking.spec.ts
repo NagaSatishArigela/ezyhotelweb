@@ -119,7 +119,7 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
   expect(await page.evaluate(() => localStorage.getItem("pph_auth"))).not.toBeNull();
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.waitForURL(`**/checkout/${propertyId}?**`);
-  await expect(page.getByTestId("checkout-total").first())
+  await expect(page.getByTestId("checkout-total").filter({ visible: true }).first())
     .toHaveText(rupees(quote.totalPaise))
     .catch(async (error) => {
       console.log("Checkout page", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 2000));
@@ -128,7 +128,7 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
   await expect(page.getByText("You're logged in, so this booking goes in My bookings.")).toBeVisible();
   await page.getByLabel("Name on photo ID").fill("Demo Guest");
   await page.getByLabel("Mobile number").fill("9876543210");
-  await page.getByTestId("pay-button").first().click();
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
 
   await page.waitForURL("**/pay/*");
   const bookingId = new URL(page.url()).pathname.split("/").pop()!;
@@ -211,10 +211,10 @@ test("a guest with no account books, gets declined, loses touch with the bank, t
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.waitForURL(`**/checkout/${propertyId}?**`);
   await expect(page.getByText("No account needed.")).toBeVisible();
-  const total = (await page.getByTestId("checkout-total").first().textContent())!.trim();
+  const total = (await page.getByTestId("checkout-total").filter({ visible: true }).first().textContent())!.trim();
 
   // The form says what's missing and keeps the guest on the page.
-  await page.getByTestId("pay-button").first().click();
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
   await expect(page.getByText("Enter the name on your photo ID.")).toBeVisible();
 
   await page.getByLabel("Name on photo ID").fill("Walk Up Guest");
@@ -227,7 +227,7 @@ test("a guest with no account books, gets declined, loses touch with the bank, t
       created.push(((await res.json()) as { booking: { id: string } }).booking.id);
     }
   });
-  await page.getByTestId("pay-button").first().dblclick();
+  await page.getByTestId("pay-button").filter({ visible: true }).first().dblclick();
   await page.waitForURL("**/pay/*");
   const bookingId = new URL(page.url()).pathname.split("/").pop()!;
   expect(new Set(created)).toEqual(new Set([bookingId]));
@@ -293,7 +293,7 @@ test("a guest with no account adds an hour, cancels for the server's refund, and
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.getByLabel("Name on photo ID").fill("Linked Guest");
   await page.getByLabel("Mobile number").fill(phone);
-  await page.getByTestId("pay-button").first().click();
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
   await page.waitForURL("**/pay/*");
   const bookingId = new URL(page.url()).pathname.split("/").pop()!;
   await page.getByRole("button", { name: "Approve test payment" }).click();
