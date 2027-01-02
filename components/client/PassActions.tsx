@@ -20,8 +20,7 @@ type Extend =
   | { kind: "error" }
   | { kind: "approve"; order: ExtensionOrder }
   | { kind: "declined"; quote: ExtensionQuote }
-  | { kind: "unsure" }
-  | { kind: "added"; leave: string };
+  | { kind: "unsure" };
 
 type Cancel =
   | { kind: "closed" }
@@ -48,6 +47,8 @@ export function PassActions({
   const [extend, setExtend] = useState<Extend>({ kind: "loading" });
   const [cancel, setCancel] = useState<Cancel>({ kind: "closed" });
   const [busy, setBusy] = useState(false);
+  // Shown after time is added; the next hour is quoted again underneath.
+  const [addedLeave, setAddedLeave] = useState<string | null>(null);
   const checkOut = booking.checkOutAt;
   const live = useRef(true);
   useEffect(
@@ -77,8 +78,9 @@ export function PassActions({
     try {
       const order = await calls.extendOrder(1);
       if (order.applied && order.booking) {
+        setAddedLeave(order.booking.checkOutAt);
+        setExtend({ kind: "loading" });
         onChange(order.booking);
-        setExtend({ kind: "added", leave: order.booking.checkOutAt });
       } else {
         setExtend({ kind: "approve", order });
       }
@@ -98,8 +100,9 @@ export function PassActions({
         ? await calls.extendSimulate(order.orderId)
         : { paymentId: `pay_test_declined_${Date.now()}`, signature: "declined" };
       const b = await calls.extendVerify({ orderId: order.orderId, ...signed });
+      setAddedLeave(b.checkOutAt);
+      setExtend({ kind: "loading" });
       onChange(b);
-      setExtend({ kind: "added", leave: b.checkOutAt });
     } catch (err) {
       setExtend(stateAfterPayError(err) === "failed" ? { kind: "declined", quote: order.quote } : { kind: "unsure" });
     } finally {
@@ -206,7 +209,7 @@ export function PassActions({
         )}
       </div>
     );
-  } else if (extend.kind === "unsure") {
+  } else {
     body = (
       <p className="mt-1 text-ink" role="alert">
         We couldn&apos;t hear back from your bank. Please don&apos;t pay again: reload this page in a minute to see your new time, or{" "}
@@ -216,12 +219,6 @@ export function PassActions({
         .
       </p>
     );
-  } else {
-    body = (
-      <p className="mt-1 text-ink" role="status">
-        Added. You now leave by {whenLabel(new Date(extend.leave), istDate(checkIn))}.
-      </p>
-    );
   }
 
   return (
@@ -229,6 +226,11 @@ export function PassActions({
       <h2 id="more-time-title" className={cn(h2, "text-xl")}>
         Need more time?
       </h2>
+      {addedLeave && (
+        <p className="mt-1 font-semibold text-success" role="status">
+          Added. You now leave by {whenLabel(new Date(addedLeave), istDate(checkIn))}.
+        </p>
+      )}
       {body}
       {canCancel && !offline && cancel.kind === "closed" && extend.kind !== "offer" && extend.kind !== "declined" && (
         <button type="button" onClick={openCancel} className={cn(ezButton({ variant: "text" }), "mt-2")}>
