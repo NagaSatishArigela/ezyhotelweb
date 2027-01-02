@@ -214,6 +214,16 @@ jobs:
           LIVE_STATE_FILE: ${{ runner.temp }}/live-state.json
         run: npx playwright test e2e/screens --retries=0 --reporter=line
 
+      - name: Accessibility and speed checks
+        if: always()
+        working-directory: web
+        env:
+          CI: 'true'
+          E2E_BASE_URL: http://localhost:3001
+          LIVE_API_URL: http://localhost:4000
+          LIVE_STATE_FILE: ${{ runner.temp }}/live-state.json
+        run: npx playwright test e2e/quality --retries=0 --reporter=line
+
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -236,7 +246,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           shopt -s nullglob
-          shots=("$GITHUB_WORKSPACE"/web/e2e-screens/*.png)
+          shots=("$GITHUB_WORKSPACE"/web/e2e-screens/*.png "$GITHUB_WORKSPACE"/web/e2e-screens/*.json)
           if [ ${#shots[@]} -eq 0 ]; then echo "No screenshots to save"; exit 0; fi
           folder=$(printf '%s' "$BRANCH" | tr -c 'A-Za-z0-9._-' '-')
           work="$RUNNER_TEMP/ci-screens"

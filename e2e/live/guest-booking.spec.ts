@@ -403,3 +403,64 @@ test("the pass opens in flight mode after one visit", async ({ page, context }) 
   expect(manifest.display).toBe("standalone");
   expect(manifest.icons.some((i: { sizes: string }) => i.sizes === "512x512")).toBe(true);
 });
+
+test("website to portal to check-in: a guest books and pays, the desk scans the pass and checks them in", async ({ page, request }) => {
+  test.setTimeout(10 * 60_000);
+  const probe = await request.post(`${API}/guest/bookings`, { data: {} });
+  test.skip(probe.status() === 404, "this server has no POST /guest/bookings yet");
+  const ownerPassword = process.env.SEED_OWNER_PASSWORD ?? "";
+  test.skip(!ownerPassword, "SEED_OWNER_PASSWORD is not set");
+  const { mainPropertyId: propertyId } = JSON.parse(readFileSync(STATE_FILE, "utf8")) as { mainPropertyId: string };
+  const roomTypeId = await firstRoom(request, propertyId);
+
+  // The desk can check a guest in from 15 minutes before arrival, and a booking
+  // may start up to 10 minutes ago. Wait for a half hour that fits both.
+  const HALF = 30 * 60_000;
+  let checkInAt: Date | null = null;
+  for (;;) {
+    const now = Date.now();
+    const floor = Math.floor(now / HALF) * HALF;
+    if (now - floor <= 8 * 60_000) checkInAt = new Date(floor);
+    else if (floor + HALF - now <= 14 * 60_000) checkInAt = new Date(floor + HALF);
+    if (checkInAt) break;
+    await page.waitForTimeout(30_000);
+  }
+
+  const phone = `9${String(Date.now()).slice(-9)}`;
+  const created = await request.post(`${API}/guest/bookings`, {
+    headers: { "Idempotency-Key": `e2e-checkin-${Date.now()}` },
+    data: { propertyId, roomTypeId, checkInAt: checkInAt.toISOString(), durationHours: 3, guestCount: 1, guestName: "Desk Guest", guestPhone: phone },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { accessToken, booking } = await created.json();
+
+  // The guest pays on the website with the booking's private token.
+  await page.goto("/");
+  await page.evaluate(([id, token]) => {
+    localStorage.setItem("ezy_guest_bookings", JSON.stringify({ [id]: { token, savedAt: new Date().toISOString() } }));
+  }, [booking.id, accessToken] as const);
+  await page.goto(`/pay/${booking.id}`);
+  await page.getByRole("button", { name: "Approve test payment" }).click();
+  await page.waitForURL(`**/pass/${booking.id}`);
+  await expect(page.getByRole("heading", { name: "Your room is booked" })).toBeVisible();
+  const paid = await (await request.get(`${API}/guest/bookings/${booking.id}`, { headers: { "X-Booking-Token": accessToken } })).json();
+  expect(paid.qrCode).toBeTruthy();
+
+  // The hotel's desk (the partner portal's API) sees the guest and scans the pass's code.
+  const ownerLogin = await (await request.post(`${API}/auth/login`, { data: { email: "owner@ezyhotels.com", password: ownerPassword } })).json();
+  const owner = { Authorization: `Bearer ${ownerLogin.tokens?.accessToken ?? ownerLogin.accessToken}` };
+  const scan = await request.post(`${API}/owner/properties/${propertyId}/desk/scan`, { headers: owner, data: { qrCode: paid.qrCode } });
+  expect(scan.status(), await scan.text()).toBe(200);
+  expect(JSON.stringify(await scan.json())).toContain("Desk Guest");
+
+  const checkIn = await request.post(`${API}/owner/properties/${propertyId}/bookings/${booking.id}/check-in`, {
+    headers: owner,
+    data: { qrCode: paid.qrCode, roomNumber: `Q${String(Date.now()).slice(-4)}`, nationality: "Indian", guestCount: 1, guestIdType: "aadhaar", guestIdLast4: "1234", idSeen: true },
+  });
+  expect(checkIn.status(), await checkIn.text()).toBeLessThan(300);
+
+  // The guest's pass now says they're in, with no code left to show.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "You're checked in" })).toBeVisible();
+  await expect(page.getByTestId("pass-card").locator("svg")).toHaveCount(0);
+});
