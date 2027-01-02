@@ -14,6 +14,9 @@ import { CONTACT } from "@/lib/site";
 import { useBookingAccess } from "@/components/client/useBookingAccess";
 import { useOnline } from "@/components/client/useOnline";
 import { PassActions } from "@/components/client/PassActions";
+import { KeepOnPhone } from "@/components/client/InstallAppButton";
+import { useSavedPass } from "@/components/client/useSavedPass";
+import { savePass, type SavedPass } from "@/lib/saved-passes";
 import { ezButton } from "@/components/ui/ez-button";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +25,22 @@ const h2 = "text-[1.4375rem] font-extrabold tracking-[-0.025em] text-ink";
 
 export function PassView({ bookingId }: { bookingId: string }) {
   const access = useBookingAccess(bookingId);
+  const saved = useSavedPass(bookingId);
+  const online = useOnline();
+  // Offline the saved copy is the pass (a signed-in session can't be restored offline).
+  if (saved && !online) return <SavedOnly saved={saved} />;
   if (access === "checking") return <Shell><p className="text-muted">Opening your pass…</p></Shell>;
-  if (access === "none") return <NotHere />;
-  return <Pass bookingId={bookingId} access={access} />;
+  if (access === "none") return saved ? <SavedOnly saved={saved} /> : <NotHere />;
+  return <Pass bookingId={bookingId} access={access} saved={saved} />;
+}
+
+/** The saved copy alone: no internet, or no way to reach the booking from here. */
+function SavedOnly({ saved }: { saved: SavedPass }) {
+  return (
+    <Shell>
+      <PassBody booking={saved.booking as Booking} hotelName={saved.hotel?.name ?? null} address={saved.hotel?.address ?? ""} offline />
+    </Shell>
+  );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -51,7 +67,7 @@ function NotHere() {
   );
 }
 
-function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess }) {
+function Pass({ bookingId, access, saved }: { bookingId: string; access: BookingAccess; saved: SavedPass | null }) {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [property, setProperty] = useState<PublicPropertyDetail | null>(null);
   const [failed, setFailed] = useState(false);
@@ -65,7 +81,15 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
       .then((b) => {
         if (!live) return;
         setBooking(b);
-        publicPropertiesApi.getById(b.propertyId).then((p) => live && setProperty(p)).catch(() => {});
+        savePass(b, null);
+        publicPropertiesApi
+          .getById(b.propertyId)
+          .then((p) => {
+            if (!live) return;
+            setProperty(p);
+            savePass(b, { name: p.name, address: [p.addressLine1, p.area, p.city].filter(Boolean).join(", ") });
+          })
+          .catch(() => {});
       })
       .catch(() => live && setFailed(true));
     return () => {
@@ -75,12 +99,15 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, access.kind]);
 
+  // Keep the saved copy in step with changes made here (extra hours, a cancel).
+  useEffect(() => {
+    if (booking) savePass(booking, null);
+  }, [booking]);
+
+  if (failed && saved) return <SavedOnly saved={saved} />;
   if (failed) return <NotHere />;
   if (!booking) return <Shell><p className="text-muted">Opening your pass…</p></Shell>;
 
-  const checkIn = new Date(booking.checkInAt);
-  const checkOut = new Date(booking.checkOutAt);
-  const pass = deskPass(booking);
   const address = property ? [property.addressLine1, property.area, property.city].filter(Boolean).join(", ") : "";
   const photo = property?.photos.find((p) => p.isPrimary)?.url ?? property?.photos[0]?.url ?? property?.primaryImageUrl ?? null;
   const directions =
@@ -89,6 +116,48 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
       : address
         ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${property?.name ?? ""}, ${address}`)}`
         : null;
+
+  return (
+    <Shell>
+      <PassBody
+        booking={booking}
+        hotelName={property?.name ?? saved?.hotel?.name ?? null}
+        address={address || saved?.hotel?.address || ""}
+        photo={photo}
+        directions={directions}
+        offline={!online}
+        guest={access.kind === "guest"}
+        now={now}
+        actions={<PassActions booking={booking} calls={bookingCalls(bookingId, access)} onChange={setBooking} offline={!online} />}
+      />
+    </Shell>
+  );
+}
+
+function PassBody({
+  booking,
+  hotelName,
+  address,
+  photo = null,
+  directions = null,
+  offline,
+  guest = false,
+  now = new Date(),
+  actions = null,
+}: {
+  booking: Booking;
+  hotelName: string | null;
+  address: string;
+  photo?: string | null;
+  directions?: string | null;
+  offline: boolean;
+  guest?: boolean;
+  now?: Date;
+  actions?: React.ReactNode;
+}) {
+  const checkIn = new Date(booking.checkInAt);
+  const checkOut = new Date(booking.checkOutAt);
+  const pass = deskPass(booking);
 
   const heading =
     booking.status === "confirmed"
@@ -134,7 +203,7 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
     </div>
   );
 
-  const hotel = property && (
+  const hotel = hotelName && (
     <section aria-labelledby="hotel-title">
       {photo && (
         <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-sunk">
@@ -142,7 +211,7 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
         </div>
       )}
       <h2 id="hotel-title" className="mt-3 text-xl font-extrabold tracking-[-0.02em] text-ink">
-        {property.name}
+        {hotelName}
       </h2>
       {address && <p className="text-muted">{address}</p>}
       <div className="mt-3 flex flex-wrap gap-3">
@@ -178,7 +247,12 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
   );
 
   return (
-    <Shell>
+    <>
+      {offline && (
+        <p className="-mx-8 -mt-8 mb-6 bg-ink px-8 py-3 text-paper max-[640px]:-mx-5 max-[640px]:-mt-6 max-[640px]:px-5" role="status">
+          <b>You&apos;re offline.</b> This pass still works at the front desk.
+        </p>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_340px] gap-12 max-[999px]:grid-cols-1 max-[999px]:gap-8">
         <div>
           <h1 className={h1}>{heading}</h1>
@@ -194,9 +268,22 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
           )}
           <div className="mt-5">{["confirmed", "checked_in"].includes(booking.status) && card}</div>
 
-          <PassActions booking={booking} calls={bookingCalls(bookingId, access)} onChange={setBooking} offline={!online} />
+          {["confirmed", "checked_in"].includes(booking.status) && (
+            <p className="mt-3 text-ink">
+              <b>Saved on this device.</b> It opens without internet.
+            </p>
+          )}
 
-          {access.kind === "guest" && (
+          {actions ?? (offline && ["confirmed", "checked_in"].includes(booking.status) && (
+            <section className="mt-8" aria-labelledby="more-time-title">
+              <h2 id="more-time-title" className={cn(h2, "text-xl")}>
+                Need more time?
+              </h2>
+              <p className="mt-1 text-ink">Connect to the internet to add time or cancel.</p>
+            </section>
+          ))}
+
+          {guest && !offline && (
             <section className="mt-8 rounded-lg bg-tint p-5" aria-labelledby="again-title">
               <h2 id="again-title" className={cn(h2, "text-xl")}>
                 Booking again?
@@ -216,13 +303,15 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
           <div className="mt-8 min-[1000px]:hidden space-y-6">
             {hotel}
             {money}
+            <KeepOnPhone />
           </div>
         </div>
         <aside className="space-y-6 max-[999px]:hidden">
           {hotel}
           {money}
+          <KeepOnPhone />
         </aside>
       </div>
-    </Shell>
+    </>
   );
 }

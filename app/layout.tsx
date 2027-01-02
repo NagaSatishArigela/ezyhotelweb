@@ -8,6 +8,7 @@ import { ToastProvider } from "@/components/client/Toast";
 import BackToTop from "@/components/client/BackToTop";
 import { AuthRestorer } from "@/components/client/AuthRestorer";
 import { AuthRefresher } from "@/components/client/AuthRefresher";
+import { RegisterServiceWorker } from "@/components/client/RegisterServiceWorker";
 
 const plusJakartaSans = localFont({
   src: "../public/fonts/PlusJakartaSans.ttf",
@@ -33,6 +34,9 @@ export const metadata: Metadata = {
   },
   description: "Flexible hotel bookings by the hour. Pay Less, Stay More — pay only for the hours you use.",
   openGraph: { siteName: "EzyHotels.com", type: "website" },
+  applicationName: "EzyHotels",
+  appleWebApp: { capable: true, title: "EzyHotels", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   // Explicit robots for indexability
   robots: { index: true, follow: true },
 };
@@ -54,6 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <StoreProvider>
           <AuthRestorer />
           <AuthRefresher />
+          <RegisterServiceWorker />
           <ToastProvider>
             <SiteHeader />
             <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
