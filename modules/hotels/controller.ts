@@ -1,7 +1,7 @@
+// Sample hotels for the old hotel page only (step 3 replaces it). The home and
+// results pages list real approved hotels only (modules/hotels/search-results.ts).
 import { hotelsData } from "@/data/hotelsData";
-import { toHotelCardViewModel, toRealPropertyCardViewModel } from "./view-model";
-import { publicPropertiesApi } from "@/lib/api";
-import type { FilterParams, HotelsPageViewModel } from "@/types";
+import type { FilterParams } from "@/types";
 import { normalizeAmenity } from "@/lib/amenity-catalog";
 
 export function filterHotels(params: FilterParams) {
@@ -29,40 +29,6 @@ export function filterHotels(params: FilterParams) {
     case "rating_desc": return [...filtered].sort((a, b) => b.rating - a.rating);
     default: return filtered;
   }
-}
-
-/** Fetches real (Postgres-backed) properties matching the filters from ezyhotelsserver (M4). */
-async function fetchRealProperties(params: FilterParams) {
-  // rating has no data source yet (no Reviews module) - intentionally not sent, per M4 spec §1.
-  try {
-    const result = await publicPropertiesApi.list({
-      limit: 50,
-      q: params.q,
-      city: params.city,
-      propertyType: params.propertyType,
-      minPrice: params.minPrice ? Number(params.minPrice) * 100 : undefined,
-      maxPrice: params.maxPrice ? Number(params.maxPrice) * 100 : undefined,
-      amenities: params.amenities,
-      sort: params.sort === "price_asc" || params.sort === "price_desc" ? params.sort : undefined,
-    });
-    return result.items;
-  } catch {
-    return [];
-  }
-}
-
-export async function buildHotelsPageViewModel(params: FilterParams): Promise<HotelsPageViewModel> {
-  const realProperties = await fetchRealProperties(params);
-
-  // Demo data is shown only in development. In production, only real approved
-  // properties returned by the backend are shown — never fallback demo data.
-  const demoItems = process.env.NODE_ENV !== "production" ? filterHotels(params) : [];
-
-  return {
-    viewModels: [...realProperties.map(toRealPropertyCardViewModel), ...demoItems.map(toHotelCardViewModel)],
-    activeFilters: params,
-    totalCount: realProperties.length + demoItems.length,
-  };
 }
 
 export function getHotelById(id: number) {
