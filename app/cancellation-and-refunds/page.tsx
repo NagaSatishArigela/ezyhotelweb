@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 // the final text before launch.
 export default function CancellationPage() {
   return (
-    <main className="mx-auto w-full max-w-page px-8 pt-10 max-[640px]:px-5">
+    <main className="mx-auto w-full max-w-page px-page pt-10">
       <h1 className="text-[2.125rem] leading-tight font-extrabold tracking-[-0.025em] text-ink">Cancellation and refunds</h1>
       <div className="mt-6 max-w-[65ch] space-y-6 text-ink">
         <section>

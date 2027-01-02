@@ -21,7 +21,7 @@ function Column({ id, title, children }: { id: string; title: string; children: 
 export function Footer() {
   return (
     <footer className="mt-24 bg-tint pb-[env(safe-area-inset-bottom)] max-[640px]:mt-16">
-      <div className="mx-auto flex max-w-page flex-wrap justify-between gap-x-16 gap-y-7 px-8 py-11 max-[1199px]:gap-8 max-[640px]:px-5 max-[640px]:py-8">
+      <div className="mx-auto flex max-w-page flex-wrap justify-between gap-x-16 gap-y-7 px-page py-11 max-[1199px]:gap-8 max-[640px]:py-8">
         <div className="max-w-[300px] max-[1199px]:max-w-none max-[1199px]:flex-[1_1_100%]">
           <p className="font-bold text-ink">EzyHotels.com</p>
           <p className="text-muted">Pay Less, Stay More. Hotel rooms by the hour and by the day.</p>

@@ -49,7 +49,7 @@ function Brand() {
     <Link
       href={ROUTES.home}
       aria-label="EzyHotels.com home"
-      className="inline-flex min-h-target-min items-center gap-2.5 text-[1.4375rem] leading-none font-extrabold tracking-[-0.03em] text-ink no-underline max-[640px]:gap-[7px] max-[640px]:text-xl max-[340px]:gap-[5px] max-[340px]:text-[1.0625rem]"
+      className="font-display -mx-2 inline-flex min-h-target-min items-center gap-2.5 rounded-lg px-2 text-[1.375rem] leading-none font-bold tracking-[-0.03em] text-ink no-underline max-[640px]:gap-[7px] max-[640px]:text-xl max-[340px]:gap-[5px] max-[340px]:text-[1.0625rem]"
     >
       <Image
         src="/ezyhotels-mark.png"
@@ -60,8 +60,8 @@ function Brand() {
         className="h-auto w-7 flex-none max-[640px]:w-6 max-[340px]:w-5"
       />
       <span className="whitespace-nowrap">
-        <b className="font-extrabold text-brand forced-colors:text-[CanvasText]">Ezy</b>Hotels
-        <small className="text-[0.62em] font-extrabold text-brand forced-colors:text-[CanvasText]">.com</small>
+        <b className="font-bold text-brand forced-colors:text-[CanvasText]">Ezy</b>Hotels
+        <small className="text-[0.62em] font-bold text-brand forced-colors:text-[CanvasText]">.com</small>
       </span>
     </Link>
   );
@@ -365,14 +365,14 @@ export function SiteHeader() {
   const login = loginHref(pathname);
 
   return (
-    <header className="relative z-30 bg-paper pt-[env(safe-area-inset-top)]">
+    <header className="relative z-30 border-b border-line/70 bg-paper pt-[env(safe-area-inset-top)]">
       <a
         href="#main-content"
         className={cn(ezButton({ variant: "primary" }), "absolute -top-20 left-4 z-50 focus:top-3")}
       >
         Skip to main content
       </a>
-      <div className="mx-auto flex min-h-[76px] max-w-page flex-wrap items-center justify-between gap-x-4 px-8 max-[640px]:px-5">
+      <div className="mx-auto flex min-h-[76px] max-w-page flex-wrap items-center justify-between gap-x-4 px-page">
         <Brand />
         {/* Keyed by path: moving to another page closes any open menu. */}
         <DesktopMenu key={`d${pathname}`} section={section} signedIn={signedIn} login={login} onLogout={logout} />

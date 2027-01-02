@@ -28,7 +28,7 @@ export function HotelCard({
             alt=""
             fill
             priority={priority}
-            sizes="(max-width: 640px) 124px, (max-width: 1000px) 50vw, 300px"
+            sizes="(max-width: 640px) 124px, (max-width: 1000px) 50vw, 400px"
             className="object-cover"
           />
         )}

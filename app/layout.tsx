@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { DM_Sans, Sora } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/components/client/StoreProvider";
 import { SiteHeader } from "@/components/client/SiteHeader";
@@ -10,12 +10,16 @@ import { AuthRestorer } from "@/components/client/AuthRestorer";
 import { AuthRefresher } from "@/components/client/AuthRefresher";
 import { RegisterServiceWorker } from "@/components/client/RegisterServiceWorker";
 
-const plusJakartaSans = localFont({
-  src: "../public/fonts/PlusJakartaSans.ttf",
-  weight: "200 800",
-  variable: "--font-plus-jakarta-sans",
+// The partner portal's fonts, so the two sites read as one brand.
+const body = DM_Sans({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-body",
   display: "swap",
-  preload: true,
+});
+const heading = Sora({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-heading",
+  display: "swap",
 });
 
 export const viewport: Viewport = {
@@ -36,14 +40,22 @@ export const metadata: Metadata = {
   openGraph: { siteName: "EzyHotels.com", type: "website" },
   applicationName: "EzyHotels",
   appleWebApp: { capable: true, title: "EzyHotels", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  // Listing icons here replaces the ones Next finds in app/, so the browser tab icon goes here too.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icons/icon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
   // Explicit robots for indexability
   robots: { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${plusJakartaSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${body.variable} ${heading.variable} h-full antialiased`}>
       <head>
         {/* Preconnect to image CDNs — reduces LCP by 100-300ms on mobile */}
         <link rel="preconnect" href="https://images.unsplash.com" />
