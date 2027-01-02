@@ -5,7 +5,6 @@ import { Categories } from "@/components/server/Categories";
 import { WhyChooseSection, PerfectForSection, HowItWorksSection } from "@/components/server/HomeSections";
 import { TrendingCities } from "@/components/server/TrendingCities";
 import { Testimonials } from "@/components/server/Testimonials";
-import { Footer } from "@/components/server/Footer";
 
 export const metadata: Metadata = {
   title: "EzyHotels.com — Book Hotels by the Hour in India. Pay Less, Stay More",
@@ -33,7 +32,6 @@ export default function HomePage() {
         <Testimonials />
         <HowItWorksSection />
       </main>
-      <Footer />
     </div>
   );
 }

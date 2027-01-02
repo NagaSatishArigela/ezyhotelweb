@@ -52,3 +52,4 @@ next-env.d.ts
 
 # Skylos cache
 .skylos/
+e2e-screens/

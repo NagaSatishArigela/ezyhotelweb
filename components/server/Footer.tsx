@@ -1,59 +1,66 @@
 import Link from "next/link";
-import { PORTAL_URL } from "@/lib/portal";
-import { EzyMark } from "@/components/brand/EzyLogo";
+import { InstallAppButton } from "@/components/client/InstallAppButton";
+import { CONTACT, PARTNER_LINKS, ROUTES } from "@/lib/site";
 
+const footLink =
+  "inline-flex min-h-target-min items-center font-medium text-ink underline decoration-transparent underline-offset-4 " +
+  "hover:decoration-current focus-visible:decoration-current";
 
+function Column({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p id={id} className="font-bold text-ink">
+        {title}
+      </p>
+      <ul aria-labelledby={id}>{children}</ul>
+    </div>
+  );
+}
+
+/** Site footer, the same on every page (design-source Main.dc.html .foot). */
 export function Footer() {
   return (
-    <footer className="bg-brand-black text-white pt-20 pb-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-          <div className="col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-6">
-              <EzyMark size={34} dark />
-              <span className="text-xl font-extrabold tracking-tight">
-                <span className="text-brand-orange">Ezy</span>Hotels
-                <span className="text-brand-orange">.com</span>
-              </span>
-            </Link>
-            <p className="text-gray-300 font-semibold leading-relaxed mb-4">Pay Less, Stay More.</p>
-            <p className="text-sm text-gray-500">
-              Book hotels by the hour with EzyHotels.com — a flexible, affordable, and modern way to stay.
-            </p>
-          </div>
-
-          <div>
-            <h5 className="text-lg font-bold mb-6">Explore</h5>
-            <ul className="space-y-4 text-gray-400 font-medium">
-              <li><Link href="/hotels" className="hover:text-brand-orange transition-colors">Featured Hotels</Link></li>
-              <li><Link href="/#trending-cities" className="hover:text-brand-orange transition-colors">Trending Cities</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h5 className="text-lg font-bold mb-6">Support</h5>
-            <ul className="space-y-4 text-gray-400 font-medium">
-              <li><a href="mailto:support@ezyhotels.com" className="hover:text-brand-orange transition-colors">Get help</a></li>
-              <li><a href="tel:+919492691010" className="hover:text-brand-orange transition-colors">Contact Us</a></li>
-              <li><Link href="/terms" className="hover:text-brand-orange transition-colors">Terms of Service</Link></li>
-              <li><Link href="/partner-terms" className="hover:text-brand-orange transition-colors">Partner Terms &amp; Conditions</Link></li>
-              <li><Link href="/privacy" className="hover:text-brand-orange transition-colors">Privacy Policy</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h5 className="text-lg font-bold mb-6">List your property</h5>
-            <p className="text-gray-400 mb-4">Manage your property and bookings in our partner portal.</p>
-            <a href={`${PORTAL_URL}/login`} className="text-brand-orange hover:underline">Open partner portal</a>
-          </div>
+    <footer className="mt-24 bg-tint pb-[env(safe-area-inset-bottom)] max-[640px]:mt-16">
+      <div className="mx-auto flex max-w-page flex-wrap justify-between gap-x-16 gap-y-7 px-8 py-11 max-[1199px]:gap-8 max-[640px]:px-5 max-[640px]:py-8">
+        <div className="max-w-[300px] max-[1199px]:max-w-none max-[1199px]:flex-[1_1_100%]">
+          <p className="font-bold text-ink">EzyHotels.com</p>
+          <p className="text-muted">Pay Less, Stay More. Hotel rooms by the hour and by the day.</p>
+          <InstallAppButton />
         </div>
 
-        <div className="pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-gray-500 text-sm font-medium">
-            © 2026 EzyHotels.com. All rights reserved. Built with ❤️ for travelers.
-          </p>
-          <a href="https://wa.me/919492691010" className="text-gray-400 hover:text-brand-orange">Contact us on WhatsApp</a>
-        </div>
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-[repeat(4,auto)] gap-x-14 gap-y-6 max-[1199px]:flex-1 max-[1199px]:grid-cols-4 max-[1199px]:gap-6 max-[640px]:grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))]"
+        >
+          <Column id="foot-stay" title="Stay">
+            <li><Link className={footLink} href={ROUTES.hotels}>Hotels</Link></li>
+            <li><Link className={footLink} href={ROUTES.myBookings}>My bookings</Link></li>
+            <li><Link className={footLink} href={ROUTES.cancellation}>Cancellation and refunds</Link></li>
+          </Column>
+          <Column id="foot-help" title="Help">
+            <li><a className={footLink} href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a></li>
+            <li><a className={footLink} href={CONTACT.whatsappHref}>WhatsApp</a></li>
+            <li><a className={footLink} href={CONTACT.emailHref}>Email support</a></li>
+          </Column>
+          <Column id="foot-owners" title="Hotel owners">
+            <li>
+              <a className={footLink} href={PARTNER_LINKS.listProperty} target="_blank" rel="noopener">
+                List your property
+              </a>
+            </li>
+            <li>
+              <a className={footLink} href={PARTNER_LINKS.portalLogin} target="_blank" rel="noopener">
+                Partner portal
+              </a>
+            </li>
+            <li><Link className={footLink} href={ROUTES.partnerTerms}>Partner terms</Link></li>
+          </Column>
+          <Column id="foot-legal" title="Legal">
+            <li><Link className={footLink} href={ROUTES.terms}>Terms of service</Link></li>
+            <li><Link className={footLink} href={ROUTES.privacy}>Privacy policy</Link></li>
+            <li><Link className={footLink} href={ROUTES.accessibility}>Accessibility</Link></li>
+          </Column>
+        </nav>
       </div>
     </footer>
   );
