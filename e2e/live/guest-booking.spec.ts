@@ -90,11 +90,13 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
   await page.getByLabel("Stay a shorter time").click();
   await expect(page.getByTestId("stay-total")).toHaveText(rupees(quote.totalPaise));
 
+  const cookiesBefore = (await page.context().cookies()).map((c) => c.name);
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.waitForURL(`**/booking/${propertyId}?**`);
   await expect(page.getByText(rupees(quote.totalPaise)).first())
     .toBeVisible()
     .catch(async (error) => {
+      console.log("Cookies before Book:", cookiesBefore.join(", "), "after:", (await page.context().cookies()).map((c) => c.name).join(", "));
       console.log("Booking page", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 2000));
       throw error;
     });

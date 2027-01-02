@@ -170,6 +170,8 @@ export function StayPicker({ propertyId, hotelName, roomTypes, bookingPolicy, co
     return () => clearTimeout(t);
   }, [statusText]);
 
+  // The booking page is signed-in only and checks the session on every request,
+  // so it isn't prefetched each time the guest changes the time.
   const canBook = fits && quote != null;
   const bookHref = canBook
     ? `/booking/${propertyId}?${new URLSearchParams({
@@ -235,7 +237,7 @@ export function StayPicker({ propertyId, hotelName, roomTypes, bookingPolicy, co
       {fits && <p className="mt-2 text-sm font-semibold text-ink">{refundLine(checkIn, stay, now)}</p>}
       {!couplesWelcome && <p className="mt-2 text-sm font-semibold text-on-tint">This hotel doesn&apos;t accept unmarried couples.</p>}
       {bookHref ? (
-        <Link href={bookHref} className={cn(ezButton({ variant: "primary", block: true }), "mt-4")}>
+        <Link href={bookHref} prefetch={false} className={cn(ezButton({ variant: "primary", block: true }), "mt-4")}>
           {bookLabel}
         </Link>
       ) : instead ? (
@@ -480,7 +482,7 @@ export function StayPicker({ propertyId, hotelName, roomTypes, bookingPolicy, co
             </p>
           </div>
           {bookHref ? (
-            <Link href={bookHref} className={ezButton({ variant: "primary" })}>
+            <Link href={bookHref} prefetch={false} className={ezButton({ variant: "primary" })}>
               {bookLabel}
             </Link>
           ) : instead ? (
