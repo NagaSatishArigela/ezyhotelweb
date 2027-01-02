@@ -92,7 +92,12 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
 
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.waitForURL(`**/booking/${propertyId}?**`);
-  await expect(page.getByText(rupees(quote.totalPaise)).first()).toBeVisible();
+  await expect(page.getByText(rupees(quote.totalPaise)).first())
+    .toBeVisible()
+    .catch(async (error) => {
+      console.log("Booking page", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 2000));
+      throw error;
+    });
   await page.getByPlaceholder("As per ID proof").fill("Demo Guest");
   await page.getByPlaceholder("+91 XXXXX XXXXX").fill("9876543210");
   await page.getByRole("button", { name: "Proceed to Pay" }).click();
