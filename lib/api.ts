@@ -450,6 +450,39 @@ export interface CancelBookingDto {
   reason?: string;
 }
 
+// GET /bookings/:id/cancel-preview: the refund by the server's own rule.
+export interface CancelPreview {
+  canCancel: boolean;
+  refundAmountPaise: number;
+  totalAmountPaise: number;
+}
+
+// POST /bookings/:id/extend/quote
+export interface ExtensionQuote {
+  hoursAdded: number;
+  newTotalHours: number;
+  amountPaise: number;
+  gstRatePct: number;
+  gstPaise: number;
+  totalPaise: number;
+  capApplied: boolean;
+  currentCheckOutAt: string;
+  newCheckOutAt: string;
+  /** False when the next guest needs the room. */
+  available: boolean;
+}
+
+// POST /bookings/:id/extend/order: free extensions are applied at once.
+export interface ExtensionOrder {
+  requiresPayment: boolean;
+  applied: boolean;
+  provider?: string;
+  orderId?: string;
+  amountPaise?: number;
+  quote: ExtensionQuote;
+  booking?: Booking;
+}
+
 // GET /properties/:propertyId/availability
 export interface AvailabilityResult {
   roomTypeId: string;
@@ -506,6 +539,26 @@ export const bookingsApi = {
 
   cancel(accessToken: string, bookingId: string, dto: CancelBookingDto = {}): Promise<Booking> {
     return request(`/bookings/${bookingId}/cancel`, { method: "POST", body: JSON.stringify(dto) }, accessToken);
+  },
+
+  cancelPreview(accessToken: string, bookingId: string): Promise<CancelPreview> {
+    return request(`/bookings/${bookingId}/cancel-preview`, { method: "GET" }, accessToken);
+  },
+
+  extendQuote(accessToken: string, bookingId: string, hours: number): Promise<ExtensionQuote> {
+    return request(`/bookings/${bookingId}/extend/quote`, { method: "POST", body: JSON.stringify({ hours }) }, accessToken);
+  },
+
+  extendOrder(accessToken: string, bookingId: string, hours: number): Promise<ExtensionOrder> {
+    return request(`/bookings/${bookingId}/extend/order`, { method: "POST", body: JSON.stringify({ hours }) }, accessToken);
+  },
+
+  extendSimulate(accessToken: string, bookingId: string, orderId: string): Promise<SandboxCheckoutResult> {
+    return request(`/bookings/${bookingId}/extend/simulate`, { method: "POST", body: JSON.stringify({ orderId }) }, accessToken);
+  },
+
+  extendVerify(accessToken: string, bookingId: string, dto: VerifyPaymentDto): Promise<Booking> {
+    return request(`/bookings/${bookingId}/extend/verify`, { method: "POST", body: JSON.stringify(dto) }, accessToken);
   },
 
   myBookings(
@@ -566,6 +619,50 @@ export const guestBookingsApi = {
 
   verifyPayment(bookingId: string, token: string, dto: VerifyPaymentDto): Promise<Booking> {
     return request(`/guest/bookings/${bookingId}/payment/verify`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
+  },
+
+  cancelPreview(bookingId: string, token: string): Promise<CancelPreview> {
+    return request(`/guest/bookings/${bookingId}/cancel-preview`, { method: "GET", headers: { [BOOKING_TOKEN_HEADER]: token } });
+  },
+
+  cancel(bookingId: string, token: string, dto: CancelBookingDto = {}): Promise<Booking> {
+    return request(`/guest/bookings/${bookingId}/cancel`, {
+      method: "POST",
+      body: JSON.stringify(dto),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
+  },
+
+  extendQuote(bookingId: string, token: string, hours: number): Promise<ExtensionQuote> {
+    return request(`/guest/bookings/${bookingId}/extend/quote`, {
+      method: "POST",
+      body: JSON.stringify({ hours }),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
+  },
+
+  extendOrder(bookingId: string, token: string, hours: number): Promise<ExtensionOrder> {
+    return request(`/guest/bookings/${bookingId}/extend/order`, {
+      method: "POST",
+      body: JSON.stringify({ hours }),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
+  },
+
+  extendSimulate(bookingId: string, token: string, orderId: string): Promise<SandboxCheckoutResult> {
+    return request(`/guest/bookings/${bookingId}/extend/simulate`, {
+      method: "POST",
+      body: JSON.stringify({ orderId }),
+      headers: { [BOOKING_TOKEN_HEADER]: token },
+    });
+  },
+
+  extendVerify(bookingId: string, token: string, dto: VerifyPaymentDto): Promise<Booking> {
+    return request(`/guest/bookings/${bookingId}/extend/verify`, {
       method: "POST",
       body: JSON.stringify(dto),
       headers: { [BOOKING_TOKEN_HEADER]: token },

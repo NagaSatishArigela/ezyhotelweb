@@ -177,6 +177,11 @@ test.describe("checkout and payment (step 5)", () => {
       await page.screenshot({ path: `${OUT}/${name}-pass.png`, fullPage: true });
       overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
+
+      // Step 6: My bookings lists the stay booked here with no account.
+      await page.goto("/my-bookings");
+      await expect(page.getByRole("heading", { name: "Coming up" })).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-my-bookings.png`, fullPage: true });
     });
   }
 });

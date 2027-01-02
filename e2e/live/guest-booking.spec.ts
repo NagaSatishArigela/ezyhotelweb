@@ -279,3 +279,79 @@ test("a guest with no account books, gets declined, loses touch with the bank, t
   const second = await (await request.post(`${API}/guest/bookings`, { data: body, headers: { "Idempotency-Key": key } })).json();
   expect(second.booking.id).toBe(first.booking.id);
 });
+
+test("a guest with no account adds an hour, cancels for the server's refund, and finds it after logging in", async ({ page, request, browser, baseURL }) => {
+  // With the route, an unknown booking is "Booking not found"; without it, the route itself is missing.
+  const probe = await request.get(`${API}/guest/bookings/00000000-0000-4000-8000-000000000000/cancel-preview`);
+  test.skip(!(await probe.text()).includes("Booking not found"), "this server has no guest cancel yet");
+  const { mainPropertyId: propertyId } = JSON.parse(readFileSync(STATE_FILE, "utf8")) as { mainPropertyId: string };
+  // A number no test has used: logging in with it later makes a new account.
+  const phone = `6${String(Date.now()).slice(-9)}`;
+  const date = istDay(4);
+
+  await page.goto(`/hotels/${propertyId}?day=${date}&at=08:00&hours=3`);
+  await page.getByRole("link", { name: /^Book / }).first().click();
+  await page.getByLabel("Name on photo ID").fill("Linked Guest");
+  await page.getByLabel("Mobile number").fill(phone);
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
+  await page.waitForURL("**/pay/*");
+  const bookingId = new URL(page.url()).pathname.split("/").pop()!;
+  await page.getByRole("button", { name: "Approve test payment" }).click();
+  await page.waitForURL(`**/pass/${bookingId}`);
+  const token = await page.evaluate((id) => JSON.parse(localStorage.getItem("ezy_guest_bookings")!)[id].token as string, bookingId);
+  const headers = { "X-Booking-Token": token };
+
+  // One more hour, at the server's price.
+  const quote = await (await request.post(`${API}/guest/bookings/${bookingId}/extend/quote`, { headers, data: { hours: 1 } })).json();
+  expect(quote).not.toHaveProperty("commissionPaise");
+  const before = await (await request.get(`${API}/guest/bookings/${bookingId}`, { headers })).json();
+  const addLabel = quote.totalPaise === 0 ? "Add 1 hour free" : `Add 1 hour for ${rupees(quote.totalPaise)}`;
+  await page.getByRole("button", { name: addLabel }).click();
+  if (quote.totalPaise > 0) await page.getByTestId("sandbox-extend").getByRole("button", { name: "Approve test payment" }).click();
+  await expect(page.getByText(/^Added\. You now leave by /)).toBeVisible();
+  const after = await (await request.get(`${API}/guest/bookings/${bookingId}`, { headers })).json();
+  expect(Date.parse(after.checkOutAt) - Date.parse(before.checkOutAt)).toBe(3600_000);
+  expect(after.totalAmountPaise).toBe(before.totalAmountPaise + quote.totalPaise);
+
+  // Cancel: the page says the server's refund, and the server refunds that.
+  const preview = await (await request.get(`${API}/guest/bookings/${bookingId}/cancel-preview`, { headers })).json();
+  expect(preview.canCancel).toBe(true);
+  await page.getByRole("button", { name: "Cancel booking" }).first().click();
+  const sentence =
+    preview.refundAmountPaise === preview.totalAmountPaise
+      ? `You get all ${rupees(preview.refundAmountPaise)} back.`
+      : preview.refundAmountPaise > 0
+        ? `You get ${rupees(preview.refundAmountPaise)} back, half of what you paid.`
+        : /^You won't get any money back/;
+  await expect(page.getByTestId("cancel-refund")).toHaveText(sentence);
+  await page.getByRole("group").getByRole("button", { name: "Cancel booking" }).click();
+  await expect(page.getByRole("heading", { name: "This booking was cancelled" })).toBeVisible();
+  const cancelled = await (await request.get(`${API}/guest/bookings/${bookingId}`, { headers })).json();
+  expect(cancelled.status).toBe("cancelled");
+  expect(cancelled.refundAmountPaise).toBe(preview.refundAmountPaise);
+
+  // The hotel's portal sees the booking, the extra hour and the cancellation.
+  const ownerPassword = process.env.SEED_OWNER_PASSWORD ?? "";
+  if (ownerPassword) {
+    const ownerLogin = await (await request.post(`${API}/auth/login`, { data: { email: "owner@ezyhotels.com", password: ownerPassword } })).json();
+    const owner = { Authorization: `Bearer ${ownerLogin.tokens?.accessToken ?? ownerLogin.accessToken}` };
+    const seen = await request.get(`${API}/owner/properties/${propertyId}/bookings/${bookingId}`, { headers: owner });
+    expect(seen.status()).toBe(200);
+    expect(JSON.stringify(await seen.json())).toContain("Linked Guest");
+  }
+
+  // My bookings shows it in this browser with no account…
+  await page.goto("/my-bookings");
+  await expect(page.getByText(cancelled.bookingRef)).toBeVisible();
+
+  // …and on any phone once the number is confirmed by code: the booking joins the account.
+  const other = await browser.newContext({ baseURL, timezoneId: "America/New_York" });
+  const fresh = await other.newPage();
+  await signInTo(fresh, "/my-bookings", phone);
+  await expect(fresh.getByRole("heading", { name: "What's your name?" })).toBeVisible();
+  await fresh.getByLabel("Name on photo ID").fill("Linked Guest");
+  await fresh.getByRole("button", { name: "Finish" }).click();
+  await landOn(fresh, "/my-bookings");
+  await expect(fresh.getByText(cancelled.bookingRef)).toBeVisible({ timeout: 15_000 });
+  await other.close();
+});

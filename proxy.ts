@@ -31,7 +31,6 @@ export const config = {
   matcher: [
     "/owner/:path*",
     "/owner-auth",
-    "/my-bookings",
     "/profile",
     "/profile/:path*",
   ],
