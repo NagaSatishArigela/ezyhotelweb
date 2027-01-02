@@ -62,7 +62,7 @@
   --spacing-target-min: 44px;      /* smallest tap target */
   --spacing-control: 52px;         /* inputs and primary buttons */
   /* Page width grows with the screen: 1216 px on laptops, 1440 px on desktop
-     monitors, 1600 px on ultra-wide, so big screens aren't a thin column. */
+     monitors, 1840 px on ultra-wide, so big screens aren't a thin column. */
   --container-page: 1216px;
 
   /* The site menu collapses to one button below 1000 px. */
@@ -105,7 +105,7 @@
     --container-page: 1440px;
   }
   @media (min-width: 2200px) {
-    --container-page: 1600px;
+    --container-page: 1840px;
   }
 }
 

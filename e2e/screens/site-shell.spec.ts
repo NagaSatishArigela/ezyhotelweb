@@ -115,8 +115,9 @@ test.describe("wide screens", () => {
       await page.screenshot({ path: `${OUT}/wide-${width}-home.png`, fullPage: true });
       await page.getByRole("button", { name: "Find rooms" }).click();
       await expect(page).toHaveURL(/\/hotels\?/);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hotels");
       await page.screenshot({ path: `${OUT}/wide-${width}-results.png`, fullPage: true });
-      const card = page.getByRole("heading", { level: 3 }).getByRole("link").first();
+      const card = page.locator("main article h3 a").first();
       if (await card.count()) {
         await card.click();
         await expect(page.getByRole("heading", { name: "When are you staying?" })).toBeVisible();

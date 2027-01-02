@@ -75,8 +75,8 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const search = parseSearch({ hours: String(todayHours), mode: todayHours >= 24 ? "day" : undefined }, now);
   const place = searchPlace(search);
   const { cards, failed } = await loadSearchResults(search, 24);
-  // Six cards on laptops, eight in four columns on wide screens.
-  const shown = cards.slice(0, 8);
+  // Six cards on laptops, eight in four columns on desktop monitors, ten in five on ultra-wide.
+  const shown = cards.slice(0, 10);
   const freeCount = cards.filter((c) => c.free).length;
   const priced = cards.filter((c) => c.pricePaise != null);
   const cheapest = priced.length ? Math.min(...priced.map((c) => c.pricePaise!)) : null;
@@ -188,11 +188,11 @@ export default async function HomePage({ searchParams }: HomeProps) {
           <p className="mt-6 rounded-lg bg-tint p-4 text-ink">No hotels are listed in {place} yet.</p>
         ) : (
           <>
-            <ul className="mt-8 grid grid-cols-3 gap-x-6 gap-y-10 max-[999px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-y-5 min-[1536px]:grid-cols-4 min-[1536px]:gap-x-8">
+            <ul className="mt-8 grid grid-cols-3 gap-x-6 gap-y-10 max-[999px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-y-5 min-[1536px]:grid-cols-4 min-[1536px]:gap-x-8 min-[2200px]:grid-cols-5">
               {shown.map((card, i) => (
                 <li
                   key={card.id}
-                  className={cn("max-[640px]:border-b max-[640px]:border-line max-[640px]:pb-5", i >= 6 && "max-[1535px]:hidden")}
+                  className={cn("max-[640px]:border-b max-[640px]:border-line max-[640px]:pb-5", i >= 6 && "max-[1535px]:hidden", i >= 8 && "max-[2199px]:hidden")}
                 >
                   <HotelCard
                     card={card}
