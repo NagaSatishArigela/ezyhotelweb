@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
-import { holdLeft, stateAfterPayError, stateOfBooking } from "@/lib/payment-state";
+import { holdLeft, refundSentence, stateAfterPayError, stateOfBooking } from "@/lib/payment-state";
+import { rupees } from "@/lib/stay-price";
 
 const now = new Date("2027-01-03T10:05:00.000Z");
 
@@ -28,5 +29,11 @@ describe("payment state", () => {
     expect(holdLeft("2027-01-03T10:09:41.000Z", now)).toBe("4:41");
     expect(holdLeft("2027-01-03T10:05:00.000Z", now)).toBeNull();
     expect(holdLeft(null, now)).toBeNull();
+  });
+
+  it("says the server's refund in words", () => {
+    expect(refundSentence({ refundAmountPaise: 89900, totalAmountPaise: 89900 }, rupees)).toBe("You get all ₹899 back.");
+    expect(refundSentence({ refundAmountPaise: 112000, totalAmountPaise: 224000 }, rupees)).toBe("You get ₹1,120 back, half of what you paid.");
+    expect(refundSentence({ refundAmountPaise: 0, totalAmountPaise: 89900 }, rupees)).toMatch(/^You won't get any money back/);
   });
 });

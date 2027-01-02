@@ -12,6 +12,8 @@ import { refundLine, whenLabel } from "@/lib/stay-picker";
 import { rupees } from "@/lib/stay-price";
 import { CONTACT } from "@/lib/site";
 import { useBookingAccess } from "@/components/client/useBookingAccess";
+import { useOnline } from "@/components/client/useOnline";
+import { PassActions } from "@/components/client/PassActions";
 import { ezButton } from "@/components/ui/ez-button";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +56,7 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
   const [property, setProperty] = useState<PublicPropertyDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const [now] = useState(() => new Date());
+  const online = useOnline();
 
   useEffect(() => {
     let live = true;
@@ -190,6 +193,8 @@ function Pass({ bookingId, access }: { bookingId: string; access: BookingAccess 
             </p>
           )}
           <div className="mt-5">{["confirmed", "checked_in"].includes(booking.status) && card}</div>
+
+          <PassActions booking={booking} calls={bookingCalls(bookingId, access)} onChange={setBooking} offline={!online} />
 
           {access.kind === "guest" && (
             <section className="mt-8 rounded-lg bg-tint p-5" aria-labelledby="again-title">

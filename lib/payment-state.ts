@@ -40,3 +40,10 @@ export function holdLeft(holdUntil: string | null | undefined, now: Date): strin
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** What cancelling gives back, from the server's cancel preview. */
+export function refundSentence(p: { refundAmountPaise: number; totalAmountPaise: number }, rupees: (paise: number) => string): string {
+  if (p.refundAmountPaise <= 0) return "You won't get any money back: this stay starts too soon for a refund.";
+  if (p.refundAmountPaise < p.totalAmountPaise) return `You get ${rupees(p.refundAmountPaise)} back, half of what you paid.`;
+  return `You get all ${rupees(p.refundAmountPaise)} back.`;
+}
