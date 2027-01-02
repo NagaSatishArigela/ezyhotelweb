@@ -1,3 +1,3 @@
 branch: feat/web-step7-profile
 commit: 174b3e7615b7c209b5acbcb029078bf0dcb96bd7
-run: https://github.com/NagaSatishArigela/ezyhotelweb/actions/runs/53299423556
+run: https://github.com/NagaSatishArigela/ezyhotelweb/actions/runs/53299426302
