@@ -293,7 +293,7 @@ test("a guest with no account adds an hour, cancels for the server's refund, and
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.getByLabel("Name on photo ID").fill("Linked Guest");
   await page.getByLabel("Mobile number").fill(phone);
-  await page.getByTestId("pay-button").first().click();
+  await page.getByTestId("pay-button").filter({ visible: true }).first().click();
   await page.waitForURL("**/pay/*");
   const bookingId = new URL(page.url()).pathname.split("/").pop()!;
   await page.getByRole("button", { name: "Approve test payment" }).click();
