@@ -574,6 +574,46 @@ export const bookingsApi = {
   },
 };
 
+// ── My profile (GET /me/account …) ─────────────────────────────────────────
+
+export interface AccountView {
+  id: string;
+  name: string | null;
+  email: string | null;
+  phone: string;
+  isEmailVerified: boolean;
+  isPhoneVerified: boolean;
+  globalRole: GlobalRole;
+  createdAt: string;
+}
+
+export const accountApi = {
+  get(accessToken: string): Promise<AccountView> {
+    return request("/me/account", { method: "GET" }, accessToken);
+  },
+
+  updateName(accessToken: string, name: string): Promise<AccountView> {
+    return request("/me/account", { method: "PATCH", body: JSON.stringify({ name }) }, accessToken);
+  },
+
+  /** Accounts made with a code have no password, so none is asked for. */
+  changeEmail(accessToken: string, email: string, currentPassword?: string): Promise<AccountView> {
+    return request(
+      "/me/account/email",
+      { method: "POST", body: JSON.stringify(currentPassword ? { email, currentPassword } : { email }) },
+      accessToken,
+    );
+  },
+
+  sendPhoneCode(accessToken: string, phone: string): Promise<SendOtpResponse> {
+    return request("/me/account/phone/send-otp", { method: "POST", body: JSON.stringify({ phone }) }, accessToken);
+  },
+
+  verifyPhone(accessToken: string, phone: string, otp: string): Promise<AccountView> {
+    return request("/me/account/phone/verify", { method: "POST", body: JSON.stringify({ phone, otp }) }, accessToken);
+  },
+};
+
 // ── Guest checkout with no account (POST /guest/bookings …) ────────────────
 
 /** POST /guest/bookings: the lead guest's name and mobile are required. */

@@ -185,3 +185,42 @@ test.describe("checkout and payment (step 5)", () => {
     });
   }
 });
+
+test.describe("profile (step 7)", () => {
+  test.skip(!process.env.LIVE_STATE_FILE, "LIVE_STATE_FILE is not set: run with the live server");
+  for (const [name, viewport] of [["desktop-1280", { width: 1280, height: 1000 }], ["phone-390", { width: 390, height: 1000 }]] as const) {
+    test(`${name}: a new guest's profile, name and email saved`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      // A new number signs up with a code, as guests do.
+      const phone = `${name.startsWith("phone") ? 7 : 8}${String(Date.now()).slice(-9)}`;
+      await page.goto(`/login?redirect=${encodeURIComponent("/profile")}`);
+      await page.getByLabel("Mobile number").fill(phone);
+      await page.getByRole("button", { name: "Send code" }).click();
+      const code = (await page.getByTestId("staging-code").locator("b").textContent())!.trim();
+      await page.getByLabel("6-digit code").fill(code);
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByLabel("Name on photo ID").fill("Profile Guest");
+      await page.getByRole("button", { name: "Finish" }).click();
+
+      await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+      await expect(page.getByTestId("profile-phone")).toHaveText(`+91 ${phone.slice(0, 5)} ${phone.slice(5)}`);
+      await expect(page.getByLabel("Name on photo ID")).toHaveValue("Profile Guest");
+      await page.screenshot({ path: `${OUT}/${name}-profile.png`, fullPage: true });
+
+      await page.getByLabel("Name on photo ID").fill("Profile Guest Two");
+      await page.getByRole("button", { name: "Save name" }).click();
+      await expect(page.getByText("Name saved.")).toBeVisible();
+      await page.getByLabel("Email").fill(`guest${phone}@example.com`);
+      await page.getByRole("button", { name: "Add email" }).click();
+      await expect(page.getByText("Email saved. Your GST invoices go here.")).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel("Name on photo ID")).toHaveValue("Profile Guest Two");
+      await expect(page.getByLabel("Email")).toHaveValue(`guest${phone}@example.com`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+
+      await page.getByRole("button", { name: "Log out" }).click();
+      await page.waitForURL("**/login");
+    });
+  }
+});
