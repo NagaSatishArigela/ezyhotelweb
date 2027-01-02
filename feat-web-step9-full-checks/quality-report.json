@@ -1,6 +1,6 @@
 {
   "phone-390 home": {
-    "lcpMs": 132,
+    "lcpMs": 204,
     "scriptKb": 181,
     "transferKb": 381,
     "problems": {
@@ -11,7 +11,7 @@
       "smallTargets": [
         "input#sp-where \"\" 30px",
         "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
         "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
         "a \"QA Annex Vizag\" 22px",
         "a \"QA Residency Vizag\" 22px",
@@ -23,7 +23,7 @@
     }
   },
   "phone-390 results": {
-    "lcpMs": 364,
+    "lcpMs": 348,
     "scriptKb": 0,
     "transferKb": 83,
     "problems": {
@@ -34,7 +34,7 @@
       "smallTargets": [
         "input#sp-where \"\" 30px",
         "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
         "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
         "a \"QA Annex Vizag\" 22px",
         "a \"QA Residency Vizag\" 22px"
@@ -43,9 +43,9 @@
     }
   },
   "phone-390 hotel": {
-    "lcpMs": 56,
+    "lcpMs": 348,
     "scriptKb": 0,
-    "transferKb": 108,
+    "transferKb": 115,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -62,7 +62,7 @@
     }
   },
   "phone-390 checkout": {
-    "lcpMs": 352,
+    "lcpMs": 344,
     "scriptKb": 0,
     "transferKb": 102,
     "problems": {
@@ -77,7 +77,7 @@
     }
   },
   "phone-390 login": {
-    "lcpMs": 44,
+    "lcpMs": 48,
     "scriptKb": 0,
     "transferKb": 89,
     "problems": {
@@ -90,7 +90,7 @@
     }
   },
   "phone-390 my-bookings": {
-    "lcpMs": 24,
+    "lcpMs": 36,
     "scriptKb": 0,
     "transferKb": 82,
     "problems": {
@@ -103,7 +103,7 @@
     }
   },
   "desktop-1280 home": {
-    "lcpMs": 144,
+    "lcpMs": 200,
     "scriptKb": 187,
     "transferKb": 429,
     "problems": {
@@ -114,7 +114,7 @@
       "smallTargets": [
         "input#sp-where \"\" 30px",
         "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
         "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
         "a \"QA Annex Vizag\" 22px",
         "a \"QA Residency Vizag\" 22px",
@@ -127,7 +127,7 @@
     }
   },
   "desktop-1280 results": {
-    "lcpMs": 356,
+    "lcpMs": 348,
     "scriptKb": 0,
     "transferKb": 118,
     "problems": {
@@ -138,7 +138,7 @@
       "smallTargets": [
         "input#sp-where \"\" 30px",
         "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
-        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-at \"7:00 PM7:30 PM8:00 PM8:30 PM9:\" 30px",
         "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
         "a \"QA Annex Vizag\" 22px",
         "a \"QA Residency Vizag\" 22px"
@@ -147,7 +147,7 @@
     }
   },
   "desktop-1280 hotel": {
-    "lcpMs": 352,
+    "lcpMs": 348,
     "scriptKb": 0,
     "transferKb": 139,
     "problems": {
@@ -166,7 +166,7 @@
     }
   },
   "desktop-1280 checkout": {
-    "lcpMs": 352,
+    "lcpMs": 340,
     "scriptKb": 0,
     "transferKb": 108,
     "problems": {
@@ -194,7 +194,7 @@
     }
   },
   "desktop-1280 my-bookings": {
-    "lcpMs": 28,
+    "lcpMs": 48,
     "scriptKb": 0,
     "transferKb": 82,
     "problems": {
