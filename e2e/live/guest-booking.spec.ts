@@ -91,11 +91,18 @@ test("guest picks a half-hour arrival, pays the server price and gets a desk QR"
   await expect(page.getByTestId("stay-total")).toHaveText(rupees(quote.totalPaise));
 
   const cookiesBefore = (await page.context().cookies()).map((c) => c.name);
+  const authBefore = await page.evaluate(() => localStorage.getItem("pph_auth"));
+  const navigations: string[] = [];
+  page.on("framenavigated", (f) => { if (f === page.mainFrame()) navigations.push(f.url()); });
+  page.on("request", (r) => { if (/\/api\/|\/booking\/|\/login/.test(r.url())) navigations.push(`${r.method()} ${r.url()}`); });
+  page.on("response", (r) => { if (/\/api\/|\/booking\/|\/login/.test(r.url())) navigations.push(`${r.status()} ${r.url()}`); });
   await page.getByRole("link", { name: /^Book / }).first().click();
   await page.waitForURL(`**/booking/${propertyId}?**`);
   await expect(page.getByText(rupees(quote.totalPaise)).first())
     .toBeVisible()
     .catch(async (error) => {
+      console.log("Auth before Book:", authBefore, "after:", await page.evaluate(() => localStorage.getItem("pph_auth")));
+      console.log("Requests and navigations:\n" + navigations.join("\n"));
       console.log("Cookies before Book:", cookiesBefore.join(", "), "after:", (await page.context().cookies()).map((c) => c.name).join(", "));
       console.log("Booking page", page.url(), "\n", (await page.locator("body").innerText()).slice(0, 2000));
       throw error;
