@@ -286,7 +286,7 @@ function LoginForm() {
       )}
 
       {step === "code" && (
-        <form noValidate onSubmit={onCode}>
+        <form noValidate onSubmit={onCode} className="motion-safe:animate-ez-in">
           <h1 className={h1}>Enter the code</h1>
           <p className={lede}>We texted 6 digits to {formatPhone(phone)}.</p>
           <button
@@ -333,6 +333,7 @@ function LoginForm() {
 
       {step === "name" && (
         <form
+          className="motion-safe:animate-ez-in"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();

@@ -249,7 +249,7 @@ function Pay({ bookingId, access, initialMethod }: { bookingId: string; access: 
 
   return (
     <Shell>
-      <div aria-live="polite">
+      <div aria-live="polite" key={view} className="motion-safe:animate-ez-in">
         {view === "waiting" && (
           <>
             {title(method === "upi" ? `Approve ${total} in your UPI app` : `Pay ${total} with your card or bank`)}

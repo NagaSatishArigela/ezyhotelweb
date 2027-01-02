@@ -188,7 +188,7 @@ export default function ProfilePage() {
 
   const note = (n: { ok: boolean; text: string } | null) =>
     n && (
-      <p role={n.ok ? "status" : "alert"} className={cn("mt-2 font-semibold", n.ok ? "text-success" : "text-danger")}>
+      <p key={n.text} role={n.ok ? "status" : "alert"} className={cn("mt-2 font-semibold motion-safe:animate-ez-in", n.ok ? "text-success" : "text-danger")}>
         {n.text}
       </p>
     );

@@ -64,6 +64,32 @@
 
   /* The site menu collapses to one button below 1000 px. */
   --breakpoint-nav: 1000px;
+
+  /* Motion (micro-interactions). Short and quiet, and used only with
+     motion-safe:, so a guest who asks for less motion gets none. */
+  --ease-ez: cubic-bezier(0.2, 0, 0, 1);
+  --animate-ez-pop: ez-pop 160ms var(--ease-ez);
+  --animate-ez-sheet: ez-sheet 200ms var(--ease-ez);
+  --animate-ez-in: ez-in 240ms var(--ease-ez);
+  --animate-ez-flash: ez-flash 700ms ease-out;
+
+  @keyframes ez-pop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ez-sheet {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ez-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  /* A new price: a brief tint behind it, so the change is noticed. */
+  @keyframes ez-flash {
+    from { background-color: var(--color-tint-strong); }
+    to { background-color: transparent; }
+  }
 }
 
 @layer base {
