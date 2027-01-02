@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { Mail, Lock, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -20,6 +20,10 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [demoReady, setDemoReady] = useState(false);
+  // Set while a sign-in on this page finishes. The check below is for a guest who
+  // arrives already signed in; run during our own redirect, the page unload
+  // aborts its request and the catch would sign the guest straight out again.
+  const finishingSignIn = useRef(false);
 
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
@@ -36,7 +40,7 @@ function LoginForm() {
   // pph_session cookie the proxy actually checks, so verify it first — otherwise
   // a missing/expired cookie causes an infinite redirect loop with proxy.ts.
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || finishingSignIn.current) return;
     let cancelled = false;
     fetch("/api/session")
       .then((res) => res.json())
@@ -108,6 +112,7 @@ function LoginForm() {
 
   async function finishSignIn(result: LoginResponse) {
     const { user, tokens } = result;
+    finishingSignIn.current = true;
 
     // Store access token in httpOnly cookie for proxy.ts
     const sessionRes = await fetch("/api/session", {
@@ -115,7 +120,10 @@ function LoginForm() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }),
     });
-    if (!sessionRes.ok) throw new Error("Failed to store session");
+    if (!sessionRes.ok) {
+      finishingSignIn.current = false;
+      throw new Error("Failed to store session");
+    }
 
     const authUser = {
       id: 0,
