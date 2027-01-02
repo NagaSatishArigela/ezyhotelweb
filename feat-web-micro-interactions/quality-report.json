@@ -1,6 +1,6 @@
 {
   "phone-390 home": {
-    "lcpMs": 120,
+    "lcpMs": 180,
     "scriptKb": 181,
     "transferKb": 382,
     "problems": {
@@ -13,7 +13,7 @@
     }
   },
   "phone-390 results": {
-    "lcpMs": 348,
+    "lcpMs": 364,
     "scriptKb": 0,
     "transferKb": 84,
     "problems": {
@@ -26,7 +26,7 @@
     }
   },
   "phone-390 hotel": {
-    "lcpMs": 352,
+    "lcpMs": 360,
     "scriptKb": 0,
     "transferKb": 116,
     "problems": {
@@ -39,9 +39,9 @@
     }
   },
   "phone-390 checkout": {
-    "lcpMs": 48,
+    "lcpMs": 360,
     "scriptKb": 0,
-    "transferKb": 96,
+    "transferKb": 103,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -52,7 +52,7 @@
     }
   },
   "phone-390 login": {
-    "lcpMs": 48,
+    "lcpMs": 64,
     "scriptKb": 0,
     "transferKb": 89,
     "problems": {
@@ -78,7 +78,7 @@
     }
   },
   "desktop-1280 home": {
-    "lcpMs": 136,
+    "lcpMs": 128,
     "scriptKb": 187,
     "transferKb": 430,
     "problems": {
@@ -91,7 +91,7 @@
     }
   },
   "desktop-1280 results": {
-    "lcpMs": 348,
+    "lcpMs": 360,
     "scriptKb": 0,
     "transferKb": 119,
     "problems": {
@@ -104,9 +104,9 @@
     }
   },
   "desktop-1280 hotel": {
-    "lcpMs": 56,
+    "lcpMs": 348,
     "scriptKb": 0,
-    "transferKb": 136,
+    "transferKb": 140,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -117,9 +117,9 @@
     }
   },
   "desktop-1280 checkout": {
-    "lcpMs": 332,
+    "lcpMs": 356,
     "scriptKb": 0,
-    "transferKb": 109,
+    "transferKb": 110,
     "problems": {
       "noAlt": [],
       "unnamedFields": [],
@@ -130,7 +130,7 @@
     }
   },
   "desktop-1280 login": {
-    "lcpMs": 28,
+    "lcpMs": 52,
     "scriptKb": 0,
     "transferKb": 107,
     "problems": {
@@ -143,7 +143,7 @@
     }
   },
   "desktop-1280 my-bookings": {
-    "lcpMs": 36,
+    "lcpMs": 56,
     "scriptKb": 0,
     "transferKb": 83,
     "problems": {
