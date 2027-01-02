@@ -150,9 +150,9 @@ test.describe("checkout and payment (step 5)", () => {
       const api = process.env.LIVE_API_URL ?? "http://localhost:4000";
       test.skip((await request.post(`${api}/guest/bookings`, { data: {} })).status() === 404, "no guest checkout on this server");
       const { readFileSync } = await import("node:fs");
-      const { todayIst } = await import("../../lib/checkin");
       const { mainPropertyId } = JSON.parse(readFileSync(stateFile, "utf8")) as { mainPropertyId: string };
-      const date = todayIst(new Date(Date.now() + day * 24 * 3600_000));
+      // The IST date `day` days from now.
+      const date = new Date(Date.now() + 330 * 60_000 + day * 24 * 3600_000).toISOString().slice(0, 10);
       await page.setViewportSize(viewport);
       await page.goto(`/hotels/${mainPropertyId}?day=${date}&at=10:00&hours=3`);
       await page.getByRole("link", { name: /^Book / }).first().click();
