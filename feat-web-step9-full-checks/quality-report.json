@@ -1,0 +1,209 @@
+{
+  "phone-390 home": {
+    "lcpMs": 132,
+    "scriptKb": 181,
+    "transferKb": 381,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "input#sp-where \"\" 30px",
+        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
+        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
+        "a \"QA Annex Vizag\" 22px",
+        "a \"QA Residency Vizag\" 22px",
+        "a \"Off an early train\" 22px",
+        "a \"Before a flight\" 22px",
+        "a \"One short night\" 22px"
+      ],
+      "lang": "en"
+    }
+  },
+  "phone-390 results": {
+    "lcpMs": 352,
+    "scriptKb": 0,
+    "transferKb": 83,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "input#sp-where \"\" 30px",
+        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
+        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
+        "a \"QA Annex Vizag\" 22px",
+        "a \"QA Residency Vizag\" 22px"
+      ],
+      "lang": "en"
+    }
+  },
+  "phone-390 hotel": {
+    "lcpMs": 360,
+    "scriptKb": 0,
+    "transferKb": 115,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "a \"Back to hotels\" 24px",
+        "a \"+\" 30px",
+        "a \"−\" 30px",
+        "a \"Leaflet\" 14px",
+        "a \"OpenStreetMap\" 14px"
+      ],
+      "lang": "en"
+    }
+  },
+  "phone-390 checkout": {
+    "lcpMs": 352,
+    "scriptKb": 0,
+    "transferKb": 102,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "a \"Back to QA Residency Vizag\" 24px"
+      ],
+      "lang": "en"
+    }
+  },
+  "phone-390 login": {
+    "lcpMs": 56,
+    "scriptKb": 0,
+    "transferKb": 89,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "phone-390 my-bookings": {
+    "lcpMs": 28,
+    "scriptKb": 0,
+    "transferKb": 82,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 home": {
+    "lcpMs": 172,
+    "scriptKb": 187,
+    "transferKb": 429,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "input#sp-where \"\" 30px",
+        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
+        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
+        "a \"QA Annex Vizag\" 22px",
+        "a \"QA Residency Vizag\" 22px",
+        "a \"Off an early train\" 22px",
+        "a \"Between meetings\" 22px",
+        "a \"Before a flight\" 22px",
+        "a \"One short night\" 22px"
+      ],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 results": {
+    "lcpMs": 360,
+    "scriptKb": 0,
+    "transferKb": 118,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "input#sp-where \"\" 30px",
+        "select#sp-day \"TodayTomorrowMon 4 JanTue 5 Ja\" 30px",
+        "select#sp-at \"6:30 PM7:00 PM7:30 PM8:00 PM8:\" 30px",
+        "select#sp-hours \"1 hour2 hours3 hours4 hours5 h\" 30px",
+        "a \"QA Annex Vizag\" 22px",
+        "a \"QA Residency Vizag\" 22px"
+      ],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 hotel": {
+    "lcpMs": 56,
+    "scriptKb": 0,
+    "transferKb": 135,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "a \"Back to hotels\" 24px",
+        "a \"+\" 30px",
+        "a \"−\" 30px",
+        "a \"Leaflet\" 14px",
+        "a \"OpenStreetMap\" 14px"
+      ],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 checkout": {
+    "lcpMs": 336,
+    "scriptKb": 0,
+    "transferKb": 108,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [
+        "a \"Back to QA Residency Vizag\" 24px"
+      ],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 login": {
+    "lcpMs": 32,
+    "scriptKb": 0,
+    "transferKb": 107,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 my-bookings": {
+    "lcpMs": 40,
+    "scriptKb": 0,
+    "transferKb": 82,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  }
+}
