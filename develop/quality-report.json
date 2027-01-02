@@ -1,0 +1,158 @@
+{
+  "phone-390 home": {
+    "lcpMs": 156,
+    "scriptKb": 181,
+    "transferKb": 407,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "phone-390 results": {
+    "lcpMs": 356,
+    "scriptKb": 0,
+    "transferKb": 85,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "phone-390 hotel": {
+    "lcpMs": 352,
+    "scriptKb": 0,
+    "transferKb": 117,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "phone-390 checkout": {
+    "lcpMs": 336,
+    "scriptKb": 0,
+    "transferKb": 105,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "phone-390 login": {
+    "lcpMs": 56,
+    "scriptKb": 0,
+    "transferKb": 91,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "phone-390 my-bookings": {
+    "lcpMs": 36,
+    "scriptKb": 0,
+    "transferKb": 85,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 home": {
+    "lcpMs": 120,
+    "scriptKb": 187,
+    "transferKb": 473,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 results": {
+    "lcpMs": 352,
+    "scriptKb": 0,
+    "transferKb": 97,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 hotel": {
+    "lcpMs": 360,
+    "scriptKb": 0,
+    "transferKb": 137,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 checkout": {
+    "lcpMs": 356,
+    "scriptKb": 0,
+    "transferKb": 108,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 login": {
+    "lcpMs": 32,
+    "scriptKb": 0,
+    "transferKb": 110,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  },
+  "desktop-1280 my-bookings": {
+    "lcpMs": 56,
+    "scriptKb": 0,
+    "transferKb": 85,
+    "problems": {
+      "noAlt": [],
+      "unnamedFields": [],
+      "unnamedButtons": [],
+      "h1Count": 1,
+      "smallTargets": [],
+      "lang": "en"
+    }
+  }
+}
