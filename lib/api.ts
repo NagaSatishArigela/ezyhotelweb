@@ -213,6 +213,14 @@ export interface PublicPropertySummary {
   primaryImageUrl: string | null;
   startingHourlyRatePaise: number | null;
   startingFulldayRatePaise: number | null;
+  /** Hotel minimum stay in hours (server default 3). */
+  minStayHours?: number;
+  /** "From" price before GST; cards show the server's card price with GST instead. */
+  fromPricePaise?: number | null;
+  fromHours?: number | null;
+  nightDesk?: boolean;
+  couplesWelcome?: boolean;
+  localIdAccepted?: boolean;
 }
 
 export interface PublicRoomType {
@@ -267,6 +275,10 @@ export interface PublicPropertyListParams {
   maxPrice?: number; // paise
   amenities?: string;
   sort?: PublicPropertySort;
+  /** Only hotels with a room free from checkInAt for durationHours. */
+  checkInAt?: string;
+  durationHours?: number;
+  bookingType?: "hourly" | "fullday";
 }
 
 export const publicPropertiesApi = {
@@ -281,6 +293,11 @@ export const publicPropertiesApi = {
     if (params.propertyType) query.set("propertyType", params.propertyType);
     if (params.amenities) query.set("amenities", params.amenities);
     if (params.sort) query.set("sort", params.sort);
+    if (params.checkInAt && params.durationHours) {
+      query.set("checkInAt", params.checkInAt);
+      query.set("durationHours", String(params.durationHours));
+      if (params.bookingType) query.set("bookingType", params.bookingType);
+    }
     const qs = query.toString();
     return request(`/properties/public${qs ? `?${qs}` : ""}`, { method: "GET" });
   },
@@ -288,7 +305,40 @@ export const publicPropertiesApi = {
   getById(propertyId: string): Promise<PublicPropertyDetail> {
     return request(`/properties/public/${propertyId}`, { method: "GET" });
   },
+
+  /** Card data for up to 24 hotels: policies, rating, price with GST and free times. */
+  cards(propertyIds: string[], checkInAt: string, hours: number): Promise<PublicCardsResult> {
+    return request(`/public/properties/cards`, {
+      method: "POST",
+      body: JSON.stringify({ propertyIds, checkInAt, hours }),
+    });
+  },
 };
+
+export interface PublicCardStay {
+  roomTypeId: string | null;
+  free: boolean;
+  /** Price for the stay with GST, from the server's quote. */
+  totalPaise: number | null;
+  problem: string | null;
+  nextFreeAt: string | null;
+}
+
+export interface PublicCard {
+  propertyId: string;
+  couplesWelcome: boolean;
+  localIdAccepted: boolean;
+  minStayHours: number;
+  rating: { average: number | null; count: number };
+  stay: PublicCardStay;
+  strip: { from: string; to: string; full: { start: string; end: string }[] };
+}
+
+export interface PublicCardsResult {
+  checkInAt: string;
+  hours: number;
+  cards: PublicCard[];
+}
 
 // ── Bookings API ─────────────────────────────────────────────────────────────
 

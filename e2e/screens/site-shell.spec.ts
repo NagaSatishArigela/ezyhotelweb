@@ -75,3 +75,25 @@ test.describe("site shell, phone 390", () => {
     await shot(page, "phone-320-header");
   });
 });
+
+test.describe("home and results (step 2)", () => {
+  for (const [name, viewport] of [["desktop-1280", { width: 1280, height: 1000 }], ["phone-390", { width: 390, height: 1000 }]] as const) {
+    test(`${name}: home and results render real hotels`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "A good room, for just the hours you need" })).toBeVisible();
+      await expect(page.getByRole("search")).toBeVisible();
+      await page.screenshot({ path: `${OUT}/${name}-home.png`, fullPage: true });
+
+      await page.getByRole("button", { name: "Find rooms" }).click();
+      await expect(page).toHaveURL(/\/hotels\?/);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hotels");
+      await page.screenshot({ path: `${OUT}/${name}-results.png`, fullPage: true });
+
+      const couples = page.getByRole("button", { name: "Couples welcome" });
+      await couples.click();
+      await expect(page).toHaveURL(/couples=1/);
+      await expect(page.getByRole("button", { name: "Couples welcome" })).toHaveAttribute("aria-pressed", "true");
+    });
+  }
+});
