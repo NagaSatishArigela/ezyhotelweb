@@ -12,6 +12,11 @@ name: Browser tests
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      server_ref:
+        description: ezyhotelserver branch or commit to test against
+        required: false
+        default: master
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SERVER_REF: master
+  SERVER_REF: ${{ inputs.server_ref || 'master' }}
   PORTAL_REF: master
 
 jobs:
