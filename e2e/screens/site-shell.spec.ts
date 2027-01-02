@@ -210,12 +210,12 @@ test.describe("profile (step 7)", () => {
       await page.getByLabel("Name on photo ID").fill("Profile Guest Two");
       await page.getByRole("button", { name: "Save name" }).click();
       await expect(page.getByText("Name saved.")).toBeVisible();
-      await page.getByLabel("Email").fill(`guest${phone}@example.com`);
+      await page.getByLabel("Email", { exact: true }).fill(`guest${phone}@example.com`);
       await page.getByRole("button", { name: "Add email" }).click();
       await expect(page.getByText("Email saved. Your GST invoices go here.")).toBeVisible();
       await page.reload();
       await expect(page.getByLabel("Name on photo ID")).toHaveValue("Profile Guest Two");
-      await expect(page.getByLabel("Email")).toHaveValue(`guest${phone}@example.com`);
+      await expect(page.getByLabel("Email", { exact: true })).toHaveValue(`guest${phone}@example.com`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
 
